@@ -10,13 +10,12 @@ const app = express();
 
 app.use(helmet());
 
-// Import routes
-const authRoutes = require('./routes/authRoutes');
-const dbRoutes = require('./routes/traditionsDbRoutes');
-const feedbackRoutes = require('./routes/feedbackRoutes');
+const authRoutes = require('./routes/auth');
+const traditionRoutes = require('./routes/traditions');
+const submissionRoutes = require('./routes/submissions');
+const suggestionRoutes = require('./routes/suggestions');
+const feedbackRoutes = require('./routes/feedback');
 
-// Middleware
-// CORS - Allow frontend dev servers on localhost to communicate with backend
 app.use(cors({
 	origin: (origin, callback) => {
 		// Allow non-browser tools (no Origin header) and localhost/127.0.0.1 dev ports.
@@ -29,10 +28,8 @@ app.use(cors({
   credentials: true // Allow cookies to be sent
 }));
 
-// Parse JSON request bodies (for POST requests)
 app.use(express.json({ limit: '4mb' }));
 
-// Parse cookies from requests
 app.use(cookieParser());
 
 // Serve uploaded files (including tradition images) without cache to avoid stale local assets.
@@ -46,10 +43,10 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads'), {
 	},
 }));
 
-// API Routes
 app.use('/api/auth', authRoutes);
-
-app.use('/api/traditions', dbRoutes);
+app.use('/api/traditions', submissionRoutes);
+app.use('/api/traditions', suggestionRoutes);
+app.use('/api/traditions', traditionRoutes);
 app.use('/api/feedback', feedbackRoutes);
 
 app.use('/api', (req, res) => {
@@ -68,6 +65,10 @@ app.use((err, req, res, next) => {
 	// Prisma's unique-constraint error: two requests raced past a uniqueness check.
 	if (err.code === 'P2002') {
 		return res.status(409).json({ error: 'Already taken' });
+	}
+	// Prisma's "record to update or delete does not exist".
+	if (err.code === 'P2025') {
+		return res.status(404).json({ error: 'Not found' });
 	}
 	console.error(err);
 	res.status(500).json({ error: 'Server error' });

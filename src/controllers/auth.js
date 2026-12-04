@@ -1,6 +1,4 @@
-// Authentication Controller
-// Handles all authentication business logic: signup, login, logout
-// Request bodies are validated and normalized by the schemas in routes/authRoutes.js.
+// Request bodies are validated and normalized by the schemas in routes/auth.js.
 
 const bcrypt = require('bcrypt');
 const prisma = require('../config/database');
@@ -20,20 +18,9 @@ function getAuthCookieOptions() {
   };
 }
 
-/**
- * SIGNUP - Create a new user account
- *
- * Process:
- * 1. Check if user already exists
- * 2. Hash the password with bcrypt (salt rounds = 10)
- * 3. Create user in database
- * 4. Generate JWT token
- * 5. Send token in cookie
- */
 async function signup(req, res) {
   const { username, first_name, last_name, email, password, graduation_year } = req.body;
 
-  // Check if user already exists (username or email)
   const existingUser = await prisma.user.findFirst({
     where: {
       OR: [
@@ -47,10 +34,8 @@ async function signup(req, res) {
     return res.status(409).json({ error: 'Username or email already exists' });
   }
 
-  // Hash password with bcrypt (10 salt rounds = secure but fast)
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  // Create user in database
   const newUser = await prisma.user.create({
     data: {
       username,
@@ -58,15 +43,13 @@ async function signup(req, res) {
       last_name,
       email,
       password: hashedPassword,
-      role: 'student', // Default role
+      role: 'student',
       graduation_year
     }
   });
 
-  // Send token in HTTP-only cookie (more secure than localStorage)
   res.cookie('auth_token', signToken(newUser.user_id), getAuthCookieOptions());
 
-  // Return success (don't send password!)
   res.status(201).json({
     message: 'Account created successfully',
     user: {
@@ -81,19 +64,9 @@ async function signup(req, res) {
   });
 }
 
-/**
- * LOGIN - Authenticate existing user
- *
- * Process:
- * 1. Find user by email
- * 2. Compare password with stored hash using bcrypt
- * 3. Generate JWT token
- * 4. Send token in cookie
- */
 async function login(req, res) {
   const { email, password } = req.body;
 
-  // Find user by email
   const user = await prisma.user.findUnique({
     where: { email }
   });
@@ -102,17 +75,14 @@ async function login(req, res) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
-  // Compare password with hashed password in database
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
-  // Send token in cookie
   res.cookie('auth_token', signToken(user.user_id), getAuthCookieOptions());
 
-  // Return success
   res.json({
     message: 'Login successful',
     user: {
@@ -127,11 +97,6 @@ async function login(req, res) {
   });
 }
 
-/**
- * LOGOUT - Clear authentication
- *
- * Simply clears the auth cookie
- */
 function logout(req, res) {
   res.clearCookie('auth_token', {
     sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
@@ -141,45 +106,24 @@ function logout(req, res) {
   res.json({ message: 'Logged out successfully' });
 }
 
-/**
- * GET_CURRENT_USER - Get currently logged-in user info
- *
- * Uses the authentication middleware to verify token
- * then returns user data
- */
 async function getCurrentUser(req, res) {
-  try {
-    // req.userId is set by authentication middleware
-    const user = await prisma.user.findUnique({
-      where: { user_id: req.userId },
-      select: {
-        user_id: true,
-        username: true,
-        first_name: true,
-        last_name: true,
-        email: true,
-        role: true,
-        graduation_year: true,
-        profile_image_url: true
-      }
-    });
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+  const user = await prisma.user.findUnique({
+    where: { user_id: req.userId },
+    select: {
+      user_id: true,
+      username: true,
+      first_name: true,
+      last_name: true,
+      email: true,
+      role: true,
+      graduation_year: true,
+      profile_image_url: true
     }
+  });
 
-    res.json({ user });
-
-  } catch (error) {
-    console.error('Get current user error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
+  res.json({ user });
 }
 
-/**
- * PATCH_PROFILE - Update editable fields for the current user
- * Body: { first_name?, last_name?, username?, graduation_year?, profile_image_url? | null }
- */
 async function updateProfile(req, res) {
   const userId = req.userId;
 
@@ -213,10 +157,6 @@ async function updateProfile(req, res) {
   res.json({ message: 'Profile updated', user });
 }
 
-/**
- * CHANGE_PASSWORD - Update password for the current user
- * Body: { current_password, new_password }
- */
 async function changePassword(req, res) {
   const { current_password, new_password } = req.body;
 

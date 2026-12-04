@@ -1,0 +1,30 @@
+const express = require('express');
+const { z } = require('zod');
+const router = express.Router();
+const suggestionsController = require('../controllers/suggestions');
+const { authenticate, requireRole } = require('../middleware/auth');
+const idParam = require('../middleware/idParam');
+const validate = require('../middleware/validate');
+
+const suggestionSchema = z.object({
+  title: z.string({ error: 'Title is required' })
+    .trim()
+    .min(1, 'Title is required')
+    .max(255, 'Title must be 255 characters or less'),
+  description: z.string({ error: 'Description is required' })
+    .trim()
+    .min(1, 'Description is required')
+    .max(1000, 'Description must be 1000 characters or less'),
+});
+
+router.post('/suggestions', authenticate, validate(suggestionSchema), suggestionsController.submitTraditionSuggestion);
+router.get('/suggestions', authenticate, requireRole('admin'), suggestionsController.getTraditionSuggestions);
+router.patch(
+  '/suggestions/:suggestionId/review',
+  authenticate,
+  requireRole('admin'),
+  idParam('suggestionId'),
+  suggestionsController.reviewTraditionSuggestion,
+);
+
+module.exports = router;

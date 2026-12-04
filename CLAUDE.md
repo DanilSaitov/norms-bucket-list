@@ -31,10 +31,10 @@ Read before working:
 ## Layout
 - `src/app.js`: Express app: helmet, CORS (any localhost port), `/uploads` static (the one place with `Cross-Origin-Resource-Policy: cross-origin`, so the interface can load images), routes, then the JSON 404 for `/api` and the error middleware. Exports `app`; does not listen.
 - `src/server.js`: requires the app and listens on `PORT` (default 3000). `npm start` runs it.
-- `src/routes/`: `authRoutes`, `traditionsDbRoutes` (traditions, submissions, review, suggestions), `feedbackRoutes`.
-- `src/controllers/`: `authController.js`, `traditionsDbController.js` (most business logic).
+- `src/routes/` and `src/controllers/`: one pair per subject, `auth`, `traditions`, `submissions` (student submissions and admin review), `suggestions`, `feedback`. A routes file holds paths, middleware and zod schemas; its controller holds the handlers. Submissions and suggestions live under `/api/traditions/...`, so `app.js` mounts three routers on that prefix, the submissions and suggestions routers before the traditions router.
 - `src/middleware/auth.js`: reads `JWT_SECRET` (the app throws at startup if it is missing or under 32 characters), `signToken(userId)`, `authenticate` (loads the user on every request and sets `req.userId`, `req.role` from the database; 401 if the account is gone) and `requireRole(role)`, which takes a single role string (in practice `'admin'`). Roles: `student`, `admin`. The `staff` value is still in the schema's `Role` enum but nothing grants it any access.
 - `src/middleware/validate.js`: `validate(schema)` runs a zod schema on `req.body`.
+- `src/middleware/idParam.js`: `idParam('traditionId')` responds 400 unless the route parameter is a positive integer, and replaces it in `req.params` with the number.
 - `src/middleware/rateLimits.js`: the login, sign-up and upload attempt limits, as constants at the top.
 - `src/middleware/*ImageUpload.js`: multer uploads into `uploads/`.
 - `src/config/database.js`: the single shared PrismaClient. Always import this; never `new PrismaClient()`.
@@ -66,6 +66,8 @@ Read before working:
 - Attempt limits (`express-rate-limit`, in memory) live in `src/middleware/rateLimits.js`. Counts last for the life of the process (in Jest, for one test file, which has its own module registry), so limiter tests use emails no other test in that file logs in with.
 - The login limit is per IP + email on purpose: one person can only lock an account's login from their own network address, and only for 15 minutes.
 - A Prisma unique-constraint error (`P2002`) that gets past a handler's own check becomes `409 { error: "Already taken" }` in the error middleware.
+- A Prisma "record not found" error (`P2025`, from `update` or `delete` on a missing id) becomes `404 { error: "Not found" }` there too, so handlers do not catch it.
+- Routes that take an id put `idParam(name)` after the auth checks; handlers read the number from `req.params` and do not re-check it.
 - Every query for "my" data filters on `req.userId`. Never trust an id from the request to decide whose data it is.
 - Schema changes: edit `schema.prisma`, then `npx prisma migrate dev --name <descriptive>`, and include the migration folder.
 - After a backend change, run the related Jest tests. After a frontend change, run lint and build. A PostToolUse hook (`.claude/hooks/check-edit.js`) does the per-file check automatically.
