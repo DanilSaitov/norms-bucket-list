@@ -11,34 +11,22 @@ const { authenticate, requireRole } = require('../middleware/auth');
  * Submit feedback (students only)
  */
 router.post('/', authenticate, (req, res, next) => {
-  if (req.role === 'staff' || req.role === 'admin') {
-    return res.status(403).json({ error: 'Staff and admin users cannot submit feedback' });
+  if (req.role === 'admin') {
+    return res.status(403).json({ error: 'Admin users cannot submit feedback' });
   }
   next();
 }, dbController.submitFeedback);
 
 /**
- * GET /feedback/me
- * Get user's own feedback submissions
- */
-router.get('/me', authenticate, dbController.getMyFeedback);
-
-/**
  * GET /feedback
- * Get all feedback (admin/staff only)
+ * Get all feedback (admin only)
  */
-router.get('/', authenticate, requireRole(['admin', 'staff']), dbController.getAllFeedback);
-
-/**
- * PATCH /feedback/:feedbackId/respond
- * Respond to feedback (admin/staff only)
- */
-router.patch('/:feedbackId/respond', authenticate, requireRole(['admin', 'staff']), dbController.respondToFeedback);
+router.get('/', authenticate, requireRole('admin'), dbController.getAllFeedback);
 
 /**
  * PATCH /feedback/:feedbackId/status
- * Update feedback status (admin/staff only)
+ * Update feedback status (admin only)
  */
-router.patch('/:feedbackId/status', authenticate, requireRole(['admin', 'staff']), dbController.updateFeedbackStatus);
+router.patch('/:feedbackId/status', authenticate, requireRole('admin'), dbController.updateFeedbackStatus);
 
 module.exports = router;

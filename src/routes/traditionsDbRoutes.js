@@ -27,10 +27,10 @@ function handleSubmissionUpload(req, res, next) {
  */
 router.get('/', dbController.traditionsSearch);
 router.get('/tags', dbController.getTraditionTags);
-router.post('/', authenticate, requireRole(['admin', 'staff']), dbController.createTradition);
-router.patch('/:traditionId', authenticate, requireRole(['admin', 'staff']), dbController.updateTradition);
-router.delete('/:traditionId', authenticate, requireRole(['admin', 'staff']), dbController.deleteTradition);
-router.post('/upload-image', authenticate, requireRole(['admin', 'staff']), uploadTraditionImage.single('image'), dbController.uploadTraditionImage);
+router.post('/', authenticate, requireRole('admin'), dbController.createTradition);
+router.patch('/:traditionId', authenticate, requireRole('admin'), dbController.updateTradition);
+router.delete('/:traditionId', authenticate, requireRole('admin'), dbController.deleteTradition);
+router.post('/upload-image', authenticate, requireRole('admin'), uploadTraditionImage.single('image'), dbController.uploadTraditionImage);
 router.get('/submissions/me', authenticate, dbController.getMySubmissions);
 router.get('/submissions/me/pending', authenticate, dbController.getMyPendingSubmissions);
 router.get('/submissions/me/completed', authenticate, dbController.getMyCompletedSubmissions);
@@ -42,14 +42,13 @@ router.post(
 	dbController.createTraditionSubmission,
 );
 
-router.get('/review/pending-traditions', authenticate, requireRole(['admin', 'staff']), dbController.getTraditionsAwaitingReview);
-router.get('/review/traditions/:traditionId/submissions', authenticate, requireRole(['admin', 'staff']), dbController.getTraditionPendingSubmissions);
-router.patch('/review/submissions/:submissionId', authenticate, requireRole(['admin', 'staff']), dbController.reviewTraditionSubmission);
+router.get('/review/pending-traditions', authenticate, requireRole('admin'), dbController.getTraditionsAwaitingReview);
+router.get('/review/traditions/:traditionId/submissions', authenticate, requireRole('admin'), dbController.getTraditionPendingSubmissions);
+router.patch('/review/submissions/:submissionId', authenticate, requireRole('admin'), dbController.reviewTraditionSubmission);
 
 // Tradition suggestions routes
 router.post('/suggestions', authenticate, dbController.submitTraditionSuggestion);
-router.get('/suggestions/me', authenticate, dbController.getMySuggestions);
-router.get('/suggestions', authenticate, requireRole(['admin', 'staff']), dbController.getTraditionSuggestions);
-router.patch('/suggestions/:suggestionId/review', authenticate, requireRole(['admin', 'staff']), dbController.reviewTraditionSuggestion);
+router.get('/suggestions', authenticate, requireRole('admin'), dbController.getTraditionSuggestions);
+router.patch('/suggestions/:suggestionId/review', authenticate, requireRole('admin'), dbController.reviewTraditionSuggestion);
 
 module.exports = router;

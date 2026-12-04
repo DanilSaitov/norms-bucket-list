@@ -683,28 +683,6 @@ async function reviewTraditionSubmission(req, res) {
       },
     });
 
-    try {
-      const traditionTitle = submission?.tradition?.title || 'your tradition';
-      const notificationType = action === 'approve' ? 'submission_approved' : 'submission_denied';
-      const notificationTitle = traditionTitle;
-      const notificationMessage = action === 'approve'
-        ? `Your submission has been approved.`
-        : `Your submission has been denied.${admin_comment ? ` Reason: ${String(admin_comment).trim()}` : ''}`;
-
-      await prisma.notification.create({
-        data: {
-          user_id: submission.user_id,
-          type: notificationType,
-          title: notificationTitle,
-          message: notificationMessage,
-          related_id: submission.tradition_id,
-        },
-      });
-    } catch (notificationError) {
-      // Review result should still succeed even if notification delivery fails.
-      console.error('Notification create error after submission review:', notificationError);
-    }
-
     return res.json({ submission: updatedSubmission });
   } catch (error) {
     console.error('Review tradition submission error:', error);
@@ -856,53 +834,9 @@ async function reviewTraditionSuggestion(req, res) {
       },
     });
 
-    // Create notification for the user
-    const notificationType = action === 'approve' ? 'suggestion_approved' : 'suggestion_denied';
-    const notificationTitle = suggestion.title;
-    const notificationMessage = action === 'approve'
-      ? `Your suggestion has been approved.`
-      : `Your suggestion has been denied.${admin_comment ? ` Reason: ${admin_comment}` : ''}`;
-
-    await prisma.notification.create({
-      data: {
-        user_id: suggestion.user_id,
-        type: notificationType,
-        title: notificationTitle,
-        message: notificationMessage,
-        related_id: suggestionId,
-      },
-    });
-
     return res.json({ suggestion: updatedSuggestion });
   } catch (error) {
     console.error('Review tradition suggestion error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
-async function getMySuggestions(req, res) {
-  try {
-    const suggestions = await prisma.tradition_Suggestions.findMany({
-      where: {
-        user_id: req.userId,
-      },
-      select: {
-        suggestion_id: true,
-        title: true,
-        description: true,
-        status: true,
-        admin_comment: true,
-        submitted_at: true,
-        reviewed_at: true,
-      },
-      orderBy: {
-        submitted_at: 'desc',
-      },
-    });
-
-    return res.json({ suggestions });
-  } catch (error) {
-    console.error('Get my suggestions error:', error);
     return res.status(500).json({ error: 'Server error' });
   }
 }
@@ -939,33 +873,6 @@ async function submitFeedback(req, res) {
   }
 }
 
-async function getMyFeedback(req, res) {
-  try {
-    const feedback = await prisma.feedback.findMany({
-      where: {
-        user_id: req.userId,
-      },
-      select: {
-        feedback_id: true,
-        subject: true,
-        message: true,
-        status: true,
-        admin_response: true,
-        submitted_at: true,
-        responded_at: true,
-      },
-      orderBy: {
-        submitted_at: 'desc',
-      },
-    });
-
-    return res.json({ feedback });
-  } catch (error) {
-    console.error('Get my feedback error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
 async function getAllFeedback(req, res) {
   try {
     const feedback = await prisma.feedback.findMany({
@@ -991,63 +898,6 @@ async function getAllFeedback(req, res) {
   }
 }
 
-async function respondToFeedback(req, res) {
-  try {
-    const feedbackId = Number(req.params.feedbackId);
-    const { response } = req.body;
-
-    if (!Number.isInteger(feedbackId) || feedbackId <= 0) {
-      return res.status(400).json({ error: 'Invalid feedback id' });
-    }
-
-    if (!response || response.trim().length === 0) {
-      return res.status(400).json({ error: 'Response is required' });
-    }
-
-    if (response.length > 1000) {
-      return res.status(400).json({ error: 'Response must be 1000 characters or less' });
-    }
-
-    const updatedFeedback = await prisma.feedback.update({
-      where: { feedback_id: feedbackId },
-      data: {
-        admin_response: response.trim(),
-        status: 'responded',
-        responded_at: new Date(),
-      },
-      include: {
-        user: {
-          select: {
-            user_id: true,
-            username: true,
-            first_name: true,
-            last_name: true,
-          },
-        },
-      },
-    });
-
-    // Create notification for the user
-    await prisma.notification.create({
-      data: {
-        user_id: updatedFeedback.user_id,
-        type: 'feedback_responded',
-        title: 'Feedback Response',
-        message: `An administrator has responded to your feedback: "${updatedFeedback.subject}"`,
-        related_id: feedbackId,
-      },
-    });
-
-    return res.json({ feedback: updatedFeedback });
-  } catch (error) {
-    console.error('Respond to feedback error:', error);
-    if (error.code === 'P2025') {
-      return res.status(404).json({ error: 'Feedback not found' });
-    }
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
 async function updateFeedbackStatus(req, res) {
   try {
     const feedbackId = Number(req.params.feedbackId);
@@ -1057,9 +907,9 @@ async function updateFeedbackStatus(req, res) {
       return res.status(400).json({ error: 'Invalid feedback id' });
     }
 
-    const validStatuses = ['unread', 'read', 'responded'];
+    const validStatuses = ['unread', 'read'];
     if (!validStatuses.includes(status)) {
-      return res.status(400).json({ error: 'Invalid status. Must be one of: unread, read, responded' });
+      return res.status(400).json({ error: 'Invalid status. Must be one of: unread, read' });
     }
 
     const updatedFeedback = await prisma.feedback.update({
@@ -1087,128 +937,6 @@ async function updateFeedbackStatus(req, res) {
   }
 }
 
-// Notification functions
-async function getUserNotifications(req, res) {
-  try {
-    const notifications = await prisma.notification.findMany({
-      where: { user_id: req.userId },
-      orderBy: { created_at: 'desc' },
-      take: 50, // Limit to last 50 notifications
-    });
-
-    return res.json({ notifications });
-  } catch (error) {
-    console.error('Get user notifications error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
-async function markNotificationAsRead(req, res) {
-  try {
-    const notificationId = Number(req.params.id);
-
-    if (!Number.isInteger(notificationId) || notificationId <= 0) {
-      return res.status(400).json({ error: 'Invalid notification id' });
-    }
-
-    const notification = await prisma.notification.findUnique({
-      where: { notification_id: notificationId },
-    });
-
-    if (!notification) {
-      return res.status(404).json({ error: 'Notification not found' });
-    }
-
-    if (notification.user_id !== req.userId) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    const updatedNotification = await prisma.notification.update({
-      where: { notification_id: notificationId },
-      data: { is_read: true },
-    });
-
-    return res.json({ notification: updatedNotification });
-  } catch (error) {
-    console.error('Mark notification as read error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
-async function createNotification(req, res) {
-  try {
-    const { user_id, type, title, message, related_id } = req.body;
-
-    if (!user_id || !type || !title || !message) {
-      return res.status(400).json({ error: 'user_id, type, title, and message are required' });
-    }
-
-    const validTypes = ['submission_approved', 'submission_denied', 'suggestion_approved', 'suggestion_denied', 'feedback_responded', 'system_announcement'];
-    if (!validTypes.includes(type)) {
-      return res.status(400).json({ error: 'Invalid notification type' });
-    }
-
-    const notification = await prisma.notification.create({
-      data: {
-        user_id,
-        type,
-        title: title.trim(),
-        message: message.trim(),
-        related_id: related_id ? Number(related_id) : null,
-      },
-    });
-
-    return res.status(201).json({ notification });
-  } catch (error) {
-    console.error('Create notification error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
-async function deleteNotification(req, res) {
-  try {
-    const notificationId = Number(req.params.id);
-
-    if (!Number.isInteger(notificationId) || notificationId <= 0) {
-      return res.status(400).json({ error: 'Invalid notification id' });
-    }
-
-    const notification = await prisma.notification.findUnique({
-      where: { notification_id: notificationId },
-    });
-
-    if (!notification) {
-      return res.status(404).json({ error: 'Notification not found' });
-    }
-
-    if (notification.user_id !== req.userId) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    await prisma.notification.delete({
-      where: { notification_id: notificationId },
-    });
-
-    return res.json({ success: true, message: 'Notification deleted' });
-  } catch (error) {
-    console.error('Delete notification error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
-async function clearAllNotifications(req, res) {
-  try {
-    const result = await prisma.notification.deleteMany({
-      where: { user_id: req.userId },
-    });
-
-    return res.json({ success: true, message: 'All notifications cleared', count: result.count });
-  } catch (error) {
-    console.error('Clear all notifications error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
-}
-
 module.exports = {
   traditionsSearch,
   getTraditionTags,
@@ -1227,15 +955,7 @@ module.exports = {
   submitTraditionSuggestion,
   getTraditionSuggestions,
   reviewTraditionSuggestion,
-  getMySuggestions,
   submitFeedback,
-  getMyFeedback,
   getAllFeedback,
-  respondToFeedback,
   updateFeedbackStatus,
-  getUserNotifications,
-  markNotificationAsRead,
-  createNotification,
-  deleteNotification,
-  clearAllNotifications,
 };

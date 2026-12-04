@@ -44,21 +44,16 @@ function authenticate(req, res, next) {
 }
 
 /**
- * REQUIRE_ROLE - Check if user has specific role
+ * REQUIRE_ROLE - Check if user has a specific role
  * 
  * This middleware runs AFTER authenticate
- * Use it to protect staff/admin-only routes
  * 
  * Usage:
  *   router.get('/admin-only', authenticate, requireRole('admin'), controller.function)
- *   router.get('/staff-or-admin', authenticate, requireRole(['staff', 'admin']), controller.function)
  */
-function requireRole(roles) {
-  // Accept string or array of roles
-  const allowedRoles = Array.isArray(roles) ? roles : [roles];
-
+function requireRole(role) {
   return (req, res, next) => {
-    if (!allowedRoles.includes(req.role)) {
+    if (req.role !== role) {
       return res.status(403).json({ 
         error: 'Forbidden. You do not have permission to access this resource.' 
       });

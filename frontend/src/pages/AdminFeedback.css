@@ -101,26 +101,6 @@
   color: #0c5460;
 }
 
-.status-responded {
-  background: #d4edda;
-  color: #155724;
-}
-
-.respond-btn {
-  background: #007bff;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.respond-btn:hover {
-  background: #0056b3;
-}
-
 .feedback-content {
   padding: 1.5rem;
 }
@@ -137,88 +117,11 @@
   margin-bottom: 1rem;
 }
 
-.admin-response {
-  background: #f8f9fa;
-  padding: 1rem;
-  border-radius: 4px;
-  border-left: 4px solid #007bff;
-  margin-top: 1rem;
-}
-
-.admin-response h4 {
-  margin: 0 0 0.5rem 0;
-  color: #007bff;
-  font-size: 1rem;
-}
-
-.admin-response p {
-  margin: 0 0 0.5rem 0;
-  color: #333;
-}
-
-.admin-response small {
-  color: #666;
-  font-size: 0.875rem;
-}
-
 .no-feedback {
   text-align: center;
   padding: 3rem;
   color: #666;
   font-size: 1.1rem;
-}
-
-.response-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.response-modal-content {
-  background: white;
-  padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-  max-width: 600px;
-  width: 90%;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.response-modal h2 {
-  margin-top: 0;
-  color: #333;
-}
-
-.original-feedback {
-  background: #f8f9fa;
-  padding: 1rem;
-  border-radius: 4px;
-  margin-bottom: 1.5rem;
-}
-
-.original-feedback h3 {
-  margin-top: 0;
-  color: #333;
-}
-
-.original-feedback p {
-  margin: 0.5rem 0;
-  color: #555;
-}
-
-.response-actions {
-  display: flex;
-  gap: 1rem;
-  justify-content: flex-end;
-  margin-top: 1.5rem;
 }
 
 .cancel-btn {
@@ -233,25 +136,6 @@
 
 .cancel-btn:hover {
   background: #545b62;
-}
-
-.send-response-btn {
-  background: #007bff;
-  color: white;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.send-response-btn:hover:not(:disabled) {
-  background: #0056b3;
-}
-
-.send-response-btn:disabled {
-  background: #ccc;
-  cursor: not-allowed;
 }
 
 .char-count {

@@ -31,8 +31,8 @@ function CompletedTraditions() {
         withCredentials: true,
       });
       const authUser = response.data.user;
-      if (authUser.role !== 'student') {
-        navigate(authUser.role === 'admin' ? '/admin' : '/staff');
+      if (authUser.role === 'admin') {
+        navigate('/admin');
         return;
       }
       setUser(authUser);

@@ -25,18 +25,18 @@ Read before working:
 | Frontend build | `npm --prefix frontend run build` |
 | Apply migrations | `npx prisma migrate deploy` |
 | New migration after schema change | `npx prisma migrate dev --name <name>` |
-| Seed (staff, admin, 18 traditions) | `npx prisma db seed` |
+| Seed (admin, 18 traditions) | `npx prisma db seed` |
 | Regenerate Prisma client | `npx prisma generate` |
 
 ## Layout
 - `src/app.js`: Express app, CORS (any localhost port), `/uploads` static, mounts routes. Exports `app`; does not listen.
 - `src/server.js`: requires the app and listens on `PORT` (default 3000). `npm start` runs it.
-- `src/routes/`: `authRoutes`, `traditionsDbRoutes` (traditions, submissions, review, suggestions), `feedbackRoutes`, `notificationRoutes`.
+- `src/routes/`: `authRoutes`, `traditionsDbRoutes` (traditions, submissions, review, suggestions), `feedbackRoutes`.
 - `src/controllers/`: `authController.js`, `traditionsDbController.js` (most business logic).
-- `src/middleware/auth.js`: `authenticate` (sets `req.userId`, `req.role`) and `requireRole('admin' | [...])`. Roles: `student`, `staff`, `admin`.
+- `src/middleware/auth.js`: `authenticate` (sets `req.userId`, `req.role`) and `requireRole('admin')`. Roles: `student`, `admin`. The `staff` value is still in the schema's `Role` enum but nothing grants it any access.
 - `src/middleware/*ImageUpload.js`: multer uploads into `uploads/`.
 - `src/config/database.js`: the single shared PrismaClient. Always import this; never `new PrismaClient()`.
-- `prisma/schema.prisma`: models User, Traditions, Tag, Tradition_Submissions, Tradition_Suggestions, Feedback, Notification. DB tables are snake_case via `@@map`.
+- `prisma/schema.prisma`: models User, Traditions, Tag, Tradition_Submissions, Tradition_Suggestions, Feedback, and Notification (no longer used by the app). DB tables are snake_case via `@@map`.
 - `frontend/src/pages/`: one page + CSS file per screen. `components/DashboardShell.jsx` is the shared layout.
 
 ## Testing notes
@@ -44,7 +44,7 @@ Read before working:
 - `tests/env.js` (Jest `setupFiles`) points `DATABASE_URL` at it in every test file; `tests/globalSetup.js` runs `prisma migrate deploy` on it, which creates it if missing.
 - Each test file starts with `resetDb()` from `tests/helpers.js` (truncates every app table, refuses if the database name doesn't end in `_test`) and creates the rows it needs. No seed, no mocks. `loginAs(role)` gives a logged-in supertest agent.
 - Files run serially (`maxWorkers: 1`) because they share one database. Requests go straight to `src/app.js` via supertest; nothing listens on a port.
-- Seeded logins (local dev only): `staff@charlotte.edu` / `staff123`, `admin@charlotte.edu` / `admin123`.
+- Seeded login (local dev only): `admin@charlotte.edu` / `admin123`.
 
 ## Local environment (this machine)
 - PostgreSQL 17 is a portable install, not a service: binaries in `%LOCALAPPDATA%\Programs\PostgreSQL17\pgsql\bin`, data in `%LOCALAPPDATA%\PostgreSQL17\data`. A SessionStart hook in `.claude/settings.local.json` starts it if it is down.

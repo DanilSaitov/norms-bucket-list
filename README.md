@@ -67,11 +67,6 @@ UNC Charlotte campus traditions tracker for students.
    ```
    Server runs on `http://localhost:3000`
 
-7. **Test endpoints:**
-   - Home: `http://localhost:3000/`
-   - Hello page: `http://localhost:3000/hello`
-   - Database demo: `http://localhost:3000/db` (requires PostgreSQL running)
-
 ### Frontend Setup
    
    Ensure the backend is still running, open a new terminal (or tab) and run the following commands:

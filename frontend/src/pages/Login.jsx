@@ -45,8 +45,6 @@ function Login() {
       const role = response.data?.user?.role;
       if (role === 'admin') {
         navigate('/admin');
-      } else if (role === 'staff') {
-        navigate('/staff');
       } else {
         navigate('/home');
       }

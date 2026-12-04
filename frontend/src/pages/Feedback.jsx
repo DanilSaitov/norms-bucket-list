@@ -23,8 +23,7 @@ function Feedback() {
       const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
       const currentUser = response.data.user;
       
-      // Prevent staff/admin from accessing feedback submission
-      if (currentUser.role === 'staff' || currentUser.role === 'admin') {
+      if (currentUser.role === 'admin') {
         navigate('/home');
         return;
       }

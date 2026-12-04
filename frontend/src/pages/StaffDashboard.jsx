@@ -19,7 +19,7 @@ function StaffDashboard() {
         const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
         const authUser = response.data.user;
 
-        if (authUser.role !== 'staff' && authUser.role !== 'admin') {
+        if (authUser.role !== 'admin') {
           navigate('/home');
           return;
         }
@@ -57,7 +57,7 @@ function StaffDashboard() {
     <DashboardShell user={user} onLogout={handleLogout}>
       <div className="staff-dashboard">
         <section className="staff-dashboard__hero">
-          <p className="staff-dashboard__eyebrow">{user?.role === 'admin' ? 'Admin Dashboard' : 'Staff Dashboard'}</p>
+          <p className="staff-dashboard__eyebrow">Admin Dashboard</p>
           <h1>Tradition review workspace</h1>
           <p>
             Review pending submissions, approve completed traditions, and keep the student queue moving.
@@ -83,24 +83,10 @@ function StaffDashboard() {
             <span>Edit, add, or permanently delete traditions.</span>
           </Link>
 
-          {user?.role === 'admin' && (
-            <Link to="/admin/staff" className="staff-card staff-card--secondary">
-              <span className="staff-card__label">Team management</span>
-              <strong>Create Staff User</strong>
-              <span>Invite new staff members for review and moderation.</span>
-            </Link>
-          )}
-
-          <Link to="/feedback" className="staff-card">
+          <Link to="/admin/feedback" className="staff-card">
             <span className="staff-card__label">Student support</span>
             <strong>Feedback Inbox</strong>
-            <span>Review questions and respond to issues from students.</span>
-          </Link>
-
-          <Link to="/notifications" className="staff-card">
-            <span className="staff-card__label">Notifications</span>
-            <strong>Account updates</strong>
-            <span>Check system and user notification activity.</span>
+            <span>Read questions and issues from students.</span>
           </Link>
         </section>
       </div>

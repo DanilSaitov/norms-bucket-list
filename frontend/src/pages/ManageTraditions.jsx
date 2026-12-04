@@ -101,7 +101,7 @@ function ManageTraditions() {
         const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
         const authUser = response.data.user;
 
-        if (authUser.role !== 'staff' && authUser.role !== 'admin') {
+        if (authUser.role !== 'admin') {
           navigate('/home');
           return;
         }

@@ -12,9 +12,6 @@ function AdminFeedback() {
   const navigate = useNavigate();
 
   const [feedback, setFeedback] = useState([]);
-  const [selectedFeedback, setSelectedFeedback] = useState(null);
-  const [responseText, setResponseText] = useState('');
-  const [responding, setResponding] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
   const loadUser = async () => {
@@ -22,8 +19,7 @@ function AdminFeedback() {
       const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
       const userData = response.data.user;
 
-      // Check if user is admin or staff
-      if (userData.role !== 'admin' && userData.role !== 'staff') {
+      if (userData.role !== 'admin') {
         navigate('/home');
         return;
       }
@@ -81,34 +77,6 @@ function AdminFeedback() {
     }
   };
 
-  const handleRespond = async (e) => {
-    e.preventDefault();
-    if (!selectedFeedback || !responseText.trim()) return;
-
-    setResponding(true);
-    try {
-      await axios.patch(`${API}/feedback/${selectedFeedback.feedback_id}/respond`, {
-        response: responseText.trim(),
-      }, { withCredentials: true });
-
-      await loadFeedback(); // Refresh the list
-      setSelectedFeedback(null);
-      setResponseText('');
-      setMessage({
-        type: 'success',
-        text: 'Response sent successfully.',
-      });
-    } catch (error) {
-      console.error('Respond error:', error);
-      setMessage({
-        type: 'error',
-        text: 'Failed to send response.',
-      });
-    } finally {
-      setResponding(false);
-    }
-  };
-
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -123,7 +91,6 @@ function AdminFeedback() {
     switch (status) {
       case 'unread': return 'status-unread';
       case 'read': return 'status-read';
-      case 'responded': return 'status-responded';
       default: return 'status-unread';
     }
   };
@@ -145,7 +112,7 @@ function AdminFeedback() {
       <div className="admin-feedback-container">
         <div className="admin-feedback-header">
           <h1>Feedback Management</h1>
-          <p>Review and respond to student feedback submissions.</p>
+          <p>Review student feedback submissions.</p>
         </div>
 
         {message.text && (
@@ -179,86 +146,18 @@ function AdminFeedback() {
                     >
                       <option value="unread">Unread</option>
                       <option value="read">Read</option>
-                      <option value="responded">Responded</option>
                     </select>
-                    {!item.admin_response && (
-                      <button
-                        onClick={() => setSelectedFeedback(item)}
-                        className="respond-btn"
-                      >
-                        Respond
-                      </button>
-                    )}
                   </div>
                 </div>
 
                 <div className="feedback-content">
                   <h3 className="feedback-subject">{item.subject}</h3>
                   <p className="feedback-message">{item.message}</p>
-
-                  {item.admin_response && (
-                    <div className="admin-response">
-                      <h4>Admin Response:</h4>
-                      <p>{item.admin_response}</p>
-                      {item.responded_at && (
-                        <small>Responded on {formatDate(item.responded_at)}</small>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
             ))
           )}
         </div>
-
-        {selectedFeedback && (
-          <div className="response-modal">
-            <div className="response-modal-content">
-              <h2>Respond to Feedback</h2>
-              <div className="original-feedback">
-                <h3>{selectedFeedback.subject}</h3>
-                <p><strong>From:</strong> {selectedFeedback.user.first_name} {selectedFeedback.user.last_name}</p>
-                <p>{selectedFeedback.message}</p>
-              </div>
-
-              <form onSubmit={handleRespond}>
-                <div className="form-group">
-                  <label htmlFor="response">Your Response *</label>
-                  <textarea
-                    id="response"
-                    value={responseText}
-                    onChange={(e) => setResponseText(e.target.value)}
-                    placeholder="Type your response here..."
-                    rows="6"
-                    maxLength="1000"
-                    required
-                  />
-                  <small className="char-count">{responseText.length}/1000 characters</small>
-                </div>
-
-                <div className="response-actions">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedFeedback(null);
-                      setResponseText('');
-                    }}
-                    className="cancel-btn"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={responding || !responseText.trim()}
-                    className="send-response-btn"
-                  >
-                    {responding ? 'Sending...' : 'Send Response'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
       </div>
     </DashboardShell>
   );

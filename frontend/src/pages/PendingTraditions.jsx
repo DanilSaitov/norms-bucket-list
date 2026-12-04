@@ -105,7 +105,7 @@ function PendingTraditions() {
       const authUser = await checkAuthentication();
       if (!authUser || cancelled) return;
 
-      if (authUser.role === 'staff' || authUser.role === 'admin') {
+      if (authUser.role === 'admin') {
         await fetchTraditions();
       } else {
         await fetchStudentPending();
@@ -120,7 +120,7 @@ function PendingTraditions() {
   }, [checkAuthentication, fetchTraditions, fetchStudentPending]);
 
   useEffect(() => {
-    if (!user || (user.role !== 'staff' && user.role !== 'admin')) {
+    if (user?.role !== 'admin') {
       return undefined;
     }
 
@@ -249,7 +249,7 @@ function PendingTraditions() {
     return <div className="loading">Loading...</div>;
   }
 
-  const isReviewer = user?.role === 'staff' || user?.role === 'admin';
+  const isReviewer = user?.role === 'admin';
   const selectedTradition = traditions.find((tradition) => tradition.tradition_id === selectedTraditionId) || null;
 
   if (!isReviewer) {
@@ -258,7 +258,7 @@ function PendingTraditions() {
         <div className="student-pending-page">
           <header className="student-pending-header">
             <h1>Pending Traditions</h1>
-            <p>These are your submitted traditions that are still waiting for staff approval.</p>
+            <p>These are your submitted traditions that are still waiting for review.</p>
           </header>
 
           {studentSubmissions.length === 0 ? (
