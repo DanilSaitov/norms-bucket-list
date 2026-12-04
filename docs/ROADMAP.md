@@ -1,6 +1,10 @@
 # Roadmap
 
-**Status: awaiting Danil's approval. No task has started.**
+**Status: approved by Danil on 2026-12-04.**
+
+## Progress
+
+Tasks are listed here as they land, newest last. Nothing has landed yet.
 
 Where the app is going, in what order, and why. Read with `FEATURES.md` (what must survive) and `AUDIT.md` (what is wrong today; finding numbers like S1 refer to it).
 
@@ -83,11 +87,11 @@ Accessibility findings A3 and A4 are closed screen by screen: each screen task c
 
 ### Hosting options for 3.2
 
-Prices were checked on 2026-12-04 from secondary sources and must be confirmed on each provider's own page before choosing.
+Danil chose free tiers first (2026-12-04). A free server keeps no files between restarts, so photos must be in separate storage from day one. Prices were checked on 2026-12-04 from secondary sources and must be confirmed on each provider's own page before choosing.
 
 | Part | Likely choice | Expected cost |
 |---|---|---|
-| App server | A small always-on instance on Render, Fly.io or Railway | About $5–10 a month. Free tiers sleep when idle, which makes the first visit slow. |
+| App server | Render free web service to start | $0. It sleeps when idle, so the first visit after a quiet spell is slow. Move to an always-on instance (about $5–10 a month) when that starts to hurt; it is a setting, not a code change. |
 | Database | Neon free tier (about 0.5 GB) | $0 at this scale |
 | Photos | Cloudflare R2 (10 GB free, no download fees) | $0 for the first several thousand photos |
 | Email | Resend free tier (100 a day) | $0 |

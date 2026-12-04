@@ -1,0 +1,49 @@
+# Design direction
+
+Danil's brief for how the app should look and feel, recorded on 2026-12-04. He has not settled every detail; task 2.2 is the checkpoint where he approves the actual look. The UNC Charlotte green theme is fixed for now.
+
+Mobile-first, used mostly on phones. Students complete about 18 traditions over their whole college career and log a photo for each.
+
+## Tone
+
+Clean, confident and content-first. Rewarding, not childish. Campus-native, not corporate.
+
+Avoid: mascots and cartoon illustration, exclamation-heavy copy, neon, heavy gradients, glassmorphism or "liquid glass", over-rounded bubbly UI, storefront-style layouts, and anything that looks like a typical AI-generated app.
+
+## Structure (primary reference: Airbnb)
+
+- Bottom tab bar, 4 to 5 items.
+- Large photo-led tradition cards with a clear done / not-done state.
+- Clear hierarchy, comfortable but not excessive whitespace.
+- Student entries read like Strava activity cards: photo, title, date, one or two small details. Do not copy Strava's fitness density or branding.
+- Profile as a grid of completed traditions (a Letterboxd-style collection), with quiet stats.
+
+## Progress
+
+- It is long-term, so keep it low-key. One slim progress bar or "x of 18" in a single prominent place (home header or profile), not repeated on every screen.
+- Save larger moments for milestones: first tradition, 25 / 50 / 75 %, finishing.
+
+## Celebration
+
+- Duolingo-style timing and satisfaction without the cartoon look: a self-drawing check mark, a subtle count-up, a short card transition, light haptics.
+- Copy is short and dry: "Logged." / "Tradition 7 of 18." Not "Hooray!!!"
+
+## Campus feel (the appeal of Fizz, TinyCampus, Yik Yak)
+
+- Real student photos are the main visual.
+- One strong school colour (UNC Charlotte green, gold as accent) on a neutral base. Flat colour, no gradients.
+- Casual student voice in microcopy.
+- Social proof such as "1,204 Niners have done this."
+- Minimal onboarding.
+
+## Anti-references
+
+Duolingo and Finch (visuals), Nike Run Club (storefront feel), Apple Fitness (neon, glass), BeReal and Instagram (gradients, over-polished icons), Geocaching (dated visuals).
+
+## Out of scope for now
+
+Maps and calendar or events. Do not design around them.
+
+## Screens the design must cover
+
+Traditions list (home), tradition detail, log flow (camera-first, minimal taps), completion moment, profile with progress, and a short token set (colours, type scale, spacing, radii).
