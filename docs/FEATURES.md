@@ -2,7 +2,7 @@
 
 What the app does at tag `before-overhaul` (commit `c982581`), feature by feature. This is the checklist for the overhaul: every line is either carried over, parked, or dropped on purpose.
 
-**Status: draft, awaiting Danil's confirmation of the Proposal column.**
+**Status: confirmed by Danil on 2026-12-04.** Update the Proposal column only when he changes a decision.
 
 Proposal values:
 
@@ -16,6 +16,14 @@ Behaviours marked † were read from code by a helper agent and not yet run by t
 ## The pivot this inventory assumes
 
 Students log traditions for themselves. Logging a tradition with a photo completes it immediately; nobody approves or denies. Staff review, staff accounts and approval notifications are parked. One admin (the owner) still curates the traditions list and reads feedback and suggestions.
+
+Decisions confirmed with the pivot:
+
+- Two roles only: student and admin.
+- A log entry needs a photo; the note is optional.
+- One photo per tradition for now. Several photos per tradition is on the roadmap as a later feature.
+- Tags stay (social, club, landmark and so on). Only the separate `category` field goes, because the tags already say the same thing.
+- The web app comes first and must work well in a phone browser. The Android app follows; iOS waits.
 
 ## 1. Accounts and sessions
 
@@ -52,7 +60,7 @@ Students log traditions for themselves. Logging a tradition with a photo complet
 
 | # | Behaviour today | Proposal |
 |---|---|---|
-| 4.1 | "Make Submission" opens a form: one image (JPG, PNG, WEBP, GIF, HEIC, max 10 MB) and a required text note. | Change: camera-first logging. Photo required, note optional. |
+| 4.1 | "Make Submission" opens a form: one image (JPG, PNG, WEBP, GIF, HEIC, max 10 MB) and a required text note. | Change: camera-first logging. One photo, required. Note optional. |
 | 4.2 | A submission starts as `pending`. The student cannot submit again for that tradition unless the last one was denied. | Change: logging completes the tradition at once |
 | 4.3 | Students cannot edit, replace or withdraw a submission. | Change: students can replace the photo, edit the note, or remove the entry |
 | 4.4 | Pending page (student view): cards of submissions awaiting approval; click for a read-only modal with text and photo. | Drop (no pending state) |

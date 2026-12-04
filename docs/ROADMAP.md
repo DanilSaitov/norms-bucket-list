@@ -1,0 +1,144 @@
+# Roadmap
+
+**Status: awaiting Danil's approval. No task has started.**
+
+Where the app is going, in what order, and why. Read with `FEATURES.md` (what must survive) and `AUDIT.md` (what is wrong today; finding numbers like S1 refer to it).
+
+## Direction
+
+Norm's Bucket List becomes a self-managed bucket list. A student logs a tradition with a photo and it is done. Staff review, staff accounts and notifications leave the running app and stay recoverable from the `before-overhaul` tag. One admin curates the traditions and reads feedback and suggestions.
+
+It is built phone-first as a web app, then wrapped for Google Play. iOS waits for the $99 a year to be worth it.
+
+## Decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Interface | Keep React 19 + Vite | It is already written in it, Capacitor wraps it without changes, and it is the most widely known option for whoever inherits the app. Nothing about this app needs more. |
+| Mobile app | Capacitor around the same web app | One codebase for website, Android and later iOS. Gives the native camera and haptics the design direction asks for. |
+| Before the stores | Installable web app | Students open the site on their phone and can add it to the home screen. Free, and no store review. |
+| Server | Keep Express 5 + Prisma + PostgreSQL | Standard, well documented, and any university IT team can host it. The problems found are in how it was used, not in the tools. |
+| Deployment shape | One service: Express serves the API and the built website | Removes cross-site cookies and CORS setup, which removes finding S13 outright. |
+| Photos | Stored by the server, private to their owner, re-encoded on upload | Works across devices and makes the collage possible. Re-encoding strips location data and makes it impossible to upload anything that is not an image. |
+| Validation | `zod` schemas at the route | One readable place per endpoint for what input is allowed. |
+
+## Rewrite or repair
+
+**Server: repair.** Routing, sessions, Prisma and the role check are sound, and authorization passed every test. The work is deleting parked features, splitting one 1,241-line controller by subject, and adding the validation and limits that are missing. After the parked code goes, roughly a third of the controller remains.
+
+**Database: fresh baseline.** There is no real data, so the ten migrations are replaced by one that describes the new model. `tradition_submissions` (with its `pending / approved / denied` states) becomes `entries`: one row per student per tradition, enforced by the database.
+
+**Interface: rewrite, screen by screen.** Three reasons a repair would cost more than it saves:
+
+1. The design changes completely: sidebar to bottom tab bar, pop-up windows to full screens, approval states gone.
+2. Every page carries its own copy of the login check, logout, API address and helpers (Q1, Q2).
+3. The 4,552 lines of CSS share no values and collide with each other (Q6).
+
+Each task replaces one old screen with a new one, so the app works after every task. The old page and its CSS are deleted in the same task.
+
+## Real data
+
+None exists. The local database holds seed data and test accounts only, and the app has never been deployed. Schema changes need no migration plan or backup until Phase 3 puts real students on it. From task 3.2 on, a verified backup is required before any task that changes the database structure.
+
+## Phase 1: A sound server
+
+The interface keeps working throughout. Tasks that change the API include the smallest matching edit to the old pages.
+
+| # | Task | Resolves | Done when |
+|---|---|---|---|
+| 1.1 | **Test harness.** Separate the Express app from starting the server. Tests run against their own database, created and emptied by the test run. Replace the current tests with real ones for sign-up, login, profile and role checks. Apply non-breaking `npm audit` fixes. | R1, T1, T2, S15 | `npm test` passes, exits on its own, and leaves the development database untouched |
+| 1.2 | **Park and prune.** Remove staff review, staff accounts, the staff role, notifications, feedback responses and the Help page from server and interface. Remove the demo routes and leftover scripts. Write `docs/PARKED.md`: what was removed and how to get it back from the tag. | S7, C2, Q7 | Removed routes return 404; students and the admin can still do everything in `FEATURES.md` not marked Park or Drop |
+| 1.3 | **Harden accounts.** Server-side validation for every auth endpoint. Emails stored lower-case. Attempt limits on login, sign-up and uploads. Refuse to start without `JWT_SECRET`. Check the account still exists and read its role from the database on each request. One error handler that returns plain JSON. Standard security headers. | S4, S5, S6, S8, S9, S10, S12, S14, C3 | Each listed finding has a test that fails before and passes after |
+| 1.4 | **Split the controller.** One route file and one handler file per subject: auth, traditions, entries, feedback, suggestions. Shared error handling instead of a try/catch in every function. No behaviour change. | Q3, Q4 | Tests pass unchanged; no file over about 250 lines |
+| 1.5 | **New data model.** One baseline migration. `entries` replaces submissions: logging completes a tradition; a student can edit the note, replace the photo, or remove the entry; one entry per student per tradition. Traditions are retired, never deleted. `category` and `approved` go. Length limits on all text. | C5, C6, Q5, S12 | Tests cover log, edit, remove, duplicate refused, and another student's entry refused |
+| 1.6 | **Photo pipeline.** Every upload is decoded and re-encoded on the server to a display size and a thumbnail, with metadata stripped. Files get server-chosen names. Student photos and avatars are served only to their owner through the API, with caching. Tradition banners stay public. Avatars move out of the user record. Student uploads leave git. | S1, S2, S3, S11, S16, C4, R3, R4 | The S1 upload is refused; a photo fetched without its owner's session returns 404; a stored photo has no location data |
+
+**Risk note for 1.3, 1.5 and 1.6:** these touch authentication and other users' data, so each gets a full diff read and a second, independent review.
+
+## Phase 2: The new interface
+
+Built to the design direction: photo-led cards, bottom tab bar, one quiet progress count, flat Charlotte green on a neutral base with gold as accent, short dry copy, no gradients.
+
+| # | Task | Resolves | Done when |
+|---|---|---|---|
+| 2.1 | **Foundations.** One API client with the server address from configuration. One session provider and route guard. The shell owns logout. Old pages lose their private copies. | Q1, Q2, C1 | No `localhost` in `frontend/src`; logout works from every page |
+| 2.2 | **Design tokens and shell.** Colours, type scale, spacing and radii as CSS variables. Bottom tab bar on phones. One accessible sheet/dialog. New login and sign-up screens. **Design checkpoint: Danil reviews this before more screens are built.** | A1, Q6 | Danil approves the look on a phone-sized screen |
+| 2.3 | **Traditions list.** Photo cards with a done / not-done state, search, tag chips, "x of 18" in the header. | A2, R5 | Usable one-handed at 375 px; filter works by touch and keyboard |
+| 2.4 | **Tradition detail and logging.** Detail screen; camera-first log flow in as few taps as possible; the completion moment (drawn check mark, count-up, "Tradition 7 of 18."). Edit and remove an entry. | C8 | Log, edit and remove all work on a phone-sized screen |
+| 2.5 | **Profile.** Grid of the student's own photos, quiet stats, edit details, avatar, change password. | | Replaces Profile, Completed and Pending pages |
+| 2.6 | **Feedback and suggestions.** One short screen for each, reached from the profile. | | Both send and confirm |
+| 2.7 | **Admin.** Add, edit and retire traditions, including the seasonal flag. One inbox for feedback and suggestions; "turn into tradition" pre-fills the form. | C7 | Admin can retire and restore a tradition; a student cannot reach any admin screen or endpoint |
+| 2.8 | **Landing and clean-up.** New landing page with a compressed hero. Delete remaining old pages, CSS, jQuery and template files. Lint clean. | R2, Q7, Q8 | Landing loads under 500 KB; lint passes; no unused files |
+
+Accessibility findings A3 and A4 are closed screen by screen: each screen task checks headings, labels, announced messages, and status that does not rely on colour alone.
+
+## Phase 3: Put it in front of students
+
+| # | Task | Resolves | Done when |
+|---|---|---|---|
+| 3.1 | **One deployable service.** Express serves the built website. Cookie set to same-site. Configuration from environment only. Web app manifest and icons so it installs to a home screen. | S13 | A production build runs locally from one command |
+| 3.2 | **Hosting.** Deploy the app, database and photo storage. Daily database backups, with one restore tested. Health check. **Needs Danil: provider choice and accounts.** | R6 | A student can sign up and log a tradition at a public address |
+| 3.3 | **Password reset by email.** **Needs Danil: a domain name and an email-service account.** | | Reset link works once and expires |
+| 3.4 | **Your data.** Delete my account and everything in it. A short, plain privacy page. Both app stores require account deletion. | | Deleting an account removes its entries and photo files |
+
+### Hosting options for 3.2
+
+Prices were checked on 2026-12-04 from secondary sources and must be confirmed on each provider's own page before choosing.
+
+| Part | Likely choice | Expected cost |
+|---|---|---|
+| App server | A small always-on instance on Render, Fly.io or Railway | About $5–10 a month. Free tiers sleep when idle, which makes the first visit slow. |
+| Database | Neon free tier (about 0.5 GB) | $0 at this scale |
+| Photos | Cloudflare R2 (10 GB free, no download fees) | $0 for the first several thousand photos |
+| Email | Resend free tier (100 a day) | $0 |
+| Domain | Any registrar | About $12 a year |
+
+The university could host the same single service on its own infrastructure later; nothing above is provider-specific.
+
+## Phase 4: Android app
+
+| # | Task | Done when |
+|---|---|---|
+| 4.1 | **Capacitor wrap.** Android project, native camera for the log flow, light haptics on completion, app icon and splash. | The app installs on an Android phone and logs a tradition with the camera |
+| 4.2 | **Play Store release.** Listing, screenshots, privacy details, closed test. **Needs Danil: a Google Play developer account ($25 once).** | Available on Google Play |
+
+Two things to know before 4.2:
+
+- Google requires new personal developer accounts to run a closed test with at least 12 testers for 14 days before public release. Confirm this in Play Console; it sets the earliest launch date.
+- Both stores review trademark use. An app carrying UNC Charlotte's name and logo without permission can be refused or removed. The website has no such gate.
+
+iOS is the same Capacitor project plus an Apple developer account ($99 a year) and a Mac to build on.
+
+## Phase 5: New features
+
+Only after Phases 1 to 3. Sizes: S is one task, M is two or three, L is a phase of its own.
+
+| Feature | Student problem it solves | Size |
+|---|---|---|
+| Milestone moments at the first tradition, 25 / 50 / 75 % and the finish | Four years is a long time to stay interested in a checklist | S |
+| "1,204 Niners have done this" on each tradition | No sense that anyone else is taking part | S |
+| Seasonal traditions surfaced when they are on | Missing the once-a-year ones, like the polar plunge | S |
+| Share a completion as an image | Nothing to show friends, and no way for the app to spread | M |
+| Collage or "my four years" export | The photos are the keepsake, and today they can only be looked at one at a time | M |
+| Several photos per tradition | Some traditions happen more than once | M |
+| Reminders for seasonal traditions (needs push notifications) | Forgetting the app exists between traditions | M |
+| University edition: verified email, staff review, rewards, leaderboards | The university wants proof before giving rewards | L |
+
+## What is confusing or unfinished today
+
+The product review behind the plan. Each item is resolved by the task named.
+
+- **The app promises progress tracking and shows none.** There is no count anywhere. (2.3)
+- **Submitting takes a pop-up inside a pop-up**, and the note is mandatory. (2.4)
+- **"Pending" means two different things** depending on who is logged in, on one page. (1.2, 2.5)
+- **"Completed" shows the tradition's stock photo**, not the student's own. (2.5)
+- **"Weekly Featured" reshuffles on every visit**, so it is neither weekly nor featured. (dropped; returns as seasonal traditions)
+- **Tag filtering needs a keyboard.** (2.3)
+- **Feedback goes into a void.** Students never see a reply, and the Help page's report form sends nothing. (1.2, 2.6)
+- **Suggestions are a dead end for the admin**, who must retype an approved one as a tradition. (2.7)
+- **Nothing can be undone.** A student cannot fix a wrong photo. (1.5, 2.4)
+- **On a phone the menu hides behind a button** and each destination is two taps away. (2.2)
+
+## How the work runs
+
+One task at a time, each with a brief in `docs/tasks/`, done by the developer agent, reviewed by the lead, and committed on `overhaul`. The rules are in `docs/LEAD.md` (written when this plan is approved). The end of each phase is a check-in with Danil and a good point to start a fresh chat.
