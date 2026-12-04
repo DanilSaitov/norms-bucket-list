@@ -2,60 +2,70 @@
 // Checks if user is logged in by verifying JWT token
 
 const jwt = require('jsonwebtoken');
+const prisma = require('../config/database');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET must be set to at least 32 characters. Add it to .env (see .env.example).');
+}
+
+const INVALID_TOKEN = 'Invalid or expired token. Please login again.';
+
+function signToken(userId) {
+  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: '7d' });
+}
 
 /**
- * AUTHENTICATE - Verify JWT token from cookie
- * 
- * This middleware runs before protected routes
- * It checks if the user has a valid auth token
- * 
- * If valid: allows request to continue, adds userId and role to req object
- * If invalid: blocks request, returns 401 Unauthorized
- * 
+ * AUTHENTICATE - Verify the JWT cookie and load the user it belongs to
+ *
+ * Sets req.userId and req.role from the database, so a deleted or
+ * demoted account loses access on its next request.
+ *
  * Usage in routes:
  *   router.get('/protected', authenticate, controller.function)
  */
-function authenticate(req, res, next) {
-  try {
-    // Get token from cookie
-    const token = req.cookies.auth_token;
+async function authenticate(req, res, next) {
+  const token = req.cookies.auth_token;
 
-    if (!token) {
-      return res.status(401).json({ error: 'Not authenticated. Please login.' });
-    }
-
-    // Verify token
-    const decoded = jwt.verify(token, JWT_SECRET);
-
-    // Add userId and role to request object
-    // Controllers can now access req.userId and req.role
-    req.userId = decoded.userId;
-    req.role = decoded.role;
-
-    // Continue to next middleware/controller
-    next();
-
-  } catch (error) {
-    // Token is invalid or expired
-    return res.status(401).json({ error: 'Invalid or expired token. Please login again.' });
+  if (!token) {
+    return res.status(401).json({ error: 'Not authenticated. Please login.' });
   }
+
+  let payload;
+  try {
+    payload = jwt.verify(token, JWT_SECRET);
+  } catch {
+    return res.status(401).json({ error: INVALID_TOKEN });
+  }
+
+  const userId = payload.userId;
+  if (!Number.isInteger(userId)) {
+    return res.status(401).json({ error: INVALID_TOKEN });
+  }
+
+  const user = await prisma.user.findUnique({ where: { user_id: userId }, select: { role: true } });
+  if (!user) {
+    return res.status(401).json({ error: INVALID_TOKEN });
+  }
+
+  req.userId = userId;
+  req.role = user.role;
+  next();
 }
 
 /**
  * REQUIRE_ROLE - Check if user has a specific role
- * 
+ *
  * This middleware runs AFTER authenticate
- * 
+ *
  * Usage:
  *   router.get('/admin-only', authenticate, requireRole('admin'), controller.function)
  */
 function requireRole(role) {
   return (req, res, next) => {
     if (req.role !== role) {
-      return res.status(403).json({ 
-        error: 'Forbidden. You do not have permission to access this resource.' 
+      return res.status(403).json({
+        error: 'Forbidden. You do not have permission to access this resource.'
       });
     }
     next();
@@ -64,5 +74,6 @@ function requireRole(role) {
 
 module.exports = {
   authenticate,
-  requireRole
+  requireRole,
+  signToken,
 };

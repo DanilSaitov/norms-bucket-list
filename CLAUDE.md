@@ -29,11 +29,13 @@ Read before working:
 | Regenerate Prisma client | `npx prisma generate` |
 
 ## Layout
-- `src/app.js`: Express app, CORS (any localhost port), `/uploads` static, mounts routes. Exports `app`; does not listen.
+- `src/app.js`: Express app: helmet, CORS (any localhost port), `/uploads` static (the one place with `Cross-Origin-Resource-Policy: cross-origin`, so the interface can load images), routes, then the JSON 404 for `/api` and the error middleware. Exports `app`; does not listen.
 - `src/server.js`: requires the app and listens on `PORT` (default 3000). `npm start` runs it.
 - `src/routes/`: `authRoutes`, `traditionsDbRoutes` (traditions, submissions, review, suggestions), `feedbackRoutes`.
 - `src/controllers/`: `authController.js`, `traditionsDbController.js` (most business logic).
-- `src/middleware/auth.js`: `authenticate` (sets `req.userId`, `req.role`) and `requireRole('admin')`. Roles: `student`, `admin`. The `staff` value is still in the schema's `Role` enum but nothing grants it any access.
+- `src/middleware/auth.js`: reads `JWT_SECRET` (the app throws at startup if it is missing or under 32 characters), `signToken(userId)`, `authenticate` (loads the user on every request and sets `req.userId`, `req.role` from the database; 401 if the account is gone) and `requireRole(role)`, which takes a single role string (in practice `'admin'`). Roles: `student`, `admin`. The `staff` value is still in the schema's `Role` enum but nothing grants it any access.
+- `src/middleware/validate.js`: `validate(schema)` runs a zod schema on `req.body`.
+- `src/middleware/rateLimits.js`: the login, sign-up and upload attempt limits, as constants at the top.
 - `src/middleware/*ImageUpload.js`: multer uploads into `uploads/`.
 - `src/config/database.js`: the single shared PrismaClient. Always import this; never `new PrismaClient()`.
 - `prisma/schema.prisma`: models User, Traditions, Tag, Tradition_Submissions, Tradition_Suggestions, Feedback, and Notification (no longer used by the app). DB tables are snake_case via `@@map`.
@@ -48,7 +50,7 @@ Read before working:
 
 ## Local environment (this machine)
 - PostgreSQL 17 is a portable install, not a service: binaries in `%LOCALAPPDATA%\Programs\PostgreSQL17\pgsql\bin`, data in `%LOCALAPPDATA%\PostgreSQL17\data`. A SessionStart hook in `.claude/settings.local.json` starts it if it is down.
-- `.env` (gitignored) holds `DATABASE_URL` and `JWT_SECRET`.
+- `.env` (gitignored) holds `DATABASE_URL` and `JWT_SECRET` (at least 32 characters). Both are required.
 - npm 11 skips dependency install scripts that aren't approved. If Prisma complains about a missing client after `npm install`, run `npx prisma generate`.
 - The owner often has the API (port 3000) and frontend (port 5173) dev servers already running. Do not start a second copy or kill his.
 
@@ -58,7 +60,12 @@ Read before working:
 - Don't commit `.env`, `.claude/settings.local.json`, or anything a user uploaded.
 
 ## Conventions
-- async/await, REST naming, input validated on the server for every endpoint, role checks on every admin action.
+- async/await, REST naming, role checks on every admin action.
+- Request bodies are validated with a zod schema defined next to the route and applied with `validate(schema)`. The handler gets the parsed, trimmed body (emails and usernames lower-cased) and does not re-check it. `validate` also rejects a NUL character anywhere in the body. Messages are for people: "Password must be at least 8 characters".
+- Errors go to the error middleware at the end of `src/app.js` (Express 5 forwards rejected promises). Don't wrap a handler in `try/catch` just to log and send a 500; it logs and responds `500 { error: "Server error" }` without a stack trace.
+- Attempt limits (`express-rate-limit`, in memory) live in `src/middleware/rateLimits.js`. Counts last for the life of the process (in Jest, for one test file, which has its own module registry), so limiter tests use emails no other test in that file logs in with.
+- The login limit is per IP + email on purpose: one person can only lock an account's login from their own network address, and only for 15 minutes.
+- A Prisma unique-constraint error (`P2002`) that gets past a handler's own check becomes `409 { error: "Already taken" }` in the error middleware.
 - Every query for "my" data filters on `req.userId`. Never trust an id from the request to decide whose data it is.
 - Schema changes: edit `schema.prisma`, then `npx prisma migrate dev --name <descriptive>`, and include the migration folder.
 - After a backend change, run the related Jest tests. After a frontend change, run lint and build. A PostToolUse hook (`.claude/hooks/check-edit.js`) does the per-file check automatically.

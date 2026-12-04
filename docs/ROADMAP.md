@@ -8,6 +8,7 @@ Tasks are listed here as they land, newest last.
 
 - **1.1 Test harness** (2026-12-04). `npm test` runs 29 tests against `norms_bucketlist_test`, exits on its own, and never touches the development database. Frontend dependency advisories went from 25 to 0; backend from 26 to 22. The 4 remaining high-severity ones need Prisma 7 and are deferred to task 3.1.
 - **1.2 Park and prune** (2026-12-04). Notifications, staff accounts, the staff role, feedback responses, the Help page, demo routes and jQuery are gone (about 2,700 lines). Every admin route is admin-only. The review queue stays until 1.5. Independent review found no defects. See `PARKED.md`.
+- **1.3 Harden accounts** (2026-12-04). Server-side validation on accounts, suggestions and feedback; attempt limits on login, sign-up and uploads; sessions follow the account (deleted or demoted users lose access at once); the app refuses to start without a 32-character `JWT_SECRET`; JSON-only errors; security headers. An independent security review led to one correction round (ten fixes). 63 tests. Known trade-off: ten wrong passwords lock an account's login for 15 minutes from that network address only. Left for later tasks: other sessions surviving a password change (1.5), upload handling (1.6), `trust proxy` for per-IP limits behind a host's proxy (3.1).
 
 Where the app is going, in what order, and why. Read with `FEATURES.md` (what must survive) and `AUDIT.md` (what is wrong today; finding numbers like S1 refer to it).
 
@@ -83,7 +84,7 @@ Accessibility findings A3 and A4 are closed screen by screen: each screen task c
 
 | # | Task | Resolves | Done when |
 |---|---|---|---|
-| 3.1 | **One deployable service.** Upgrade to Prisma 7 to clear the remaining dependency advisories. Express serves the built website. Cookie set to same-site. Configuration from environment only. Web app manifest and icons so it installs to a home screen. | S13 | A production build runs locally from one command |
+| 3.1 | **One deployable service.** Upgrade to Prisma 7 to clear the remaining dependency advisories. Express serves the built website. Cookie set to same-site. Set `trust proxy` so per-IP limits see the real client address. Configuration from environment only. Web app manifest and icons so it installs to a home screen. | S13 | A production build runs locally from one command |
 | 3.2 | **Hosting.** Deploy the app, database and photo storage. Daily database backups, with one restore tested. Health check. **Needs Danil: provider choice and accounts.** | R6 | A student can sign up and log a tradition at a public address |
 | 3.3 | **Password reset by email.** **Needs Danil: a domain name and an email-service account.** | | Reset link works once and expires |
 | 3.4 | **Your data.** Delete my account and everything in it. A short, plain privacy page. Both app stores require account deletion. | | Deleting an account removes its entries and photo files |

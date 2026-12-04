@@ -43,6 +43,7 @@ UNC Charlotte campus traditions tracker for students.
      ```
      DATABASE_URL=postgresql://postgres:yourpassword@localhost:5432/norms_bucketlist
      ```
+   - Set `JWT_SECRET` to a random string of at least 32 characters. It is required: the server will not start without it.
 
 3. **Set up PostgreSQL database:**
    - Open pgAdmin and start your PostgreSQL server

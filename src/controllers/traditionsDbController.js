@@ -731,27 +731,18 @@ async function getMySubmissions(req, res) {
 }
 
 async function submitTraditionSuggestion(req, res) {
-  try {
-    const { title, description } = req.body;
+  const { title, description } = req.body;
 
-    if (!title || !description) {
-      return res.status(400).json({ error: 'title and description are required' });
-    }
+  const suggestion = await prisma.tradition_Suggestions.create({
+    data: {
+      user_id: req.userId,
+      title,
+      description,
+      status: 'pending',
+    },
+  });
 
-    const suggestion = await prisma.tradition_Suggestions.create({
-      data: {
-        user_id: req.userId,
-        title: title.trim(),
-        description: description.trim(),
-        status: 'pending',
-      },
-    });
-
-    return res.status(201).json({ suggestion });
-  } catch (error) {
-    console.error('Submit tradition suggestion error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
+  return res.status(201).json({ suggestion });
 }
 
 async function getTraditionSuggestions(req, res) {
@@ -843,34 +834,17 @@ async function reviewTraditionSuggestion(req, res) {
 
 // Feedback functions
 async function submitFeedback(req, res) {
-  try {
-    const { subject, message } = req.body;
+  const { subject, message } = req.body;
 
-    if (!subject || !message) {
-      return res.status(400).json({ error: 'Subject and message are required' });
-    }
+  const feedback = await prisma.feedback.create({
+    data: {
+      user_id: req.userId,
+      subject,
+      message,
+    },
+  });
 
-    if (subject.length > 100) {
-      return res.status(400).json({ error: 'Subject must be 100 characters or less' });
-    }
-
-    if (message.length > 1000) {
-      return res.status(400).json({ error: 'Message must be 1000 characters or less' });
-    }
-
-    const feedback = await prisma.feedback.create({
-      data: {
-        user_id: req.userId,
-        subject: subject.trim(),
-        message: message.trim(),
-      },
-    });
-
-    return res.status(201).json({ feedback });
-  } catch (error) {
-    console.error('Submit feedback error:', error);
-    return res.status(500).json({ error: 'Server error' });
-  }
+  return res.status(201).json({ feedback });
 }
 
 async function getAllFeedback(req, res) {

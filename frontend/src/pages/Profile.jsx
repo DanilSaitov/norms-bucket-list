@@ -159,8 +159,8 @@ function Profile() {
       setPasswordMessage({ type: 'error', text: 'New passwords do not match.' });
       return;
     }
-    if (newPassword.length < 6) {
-      setPasswordMessage({ type: 'error', text: 'New password must be at least 6 characters.' });
+    if (newPassword.length < 8) {
+      setPasswordMessage({ type: 'error', text: 'New password must be at least 8 characters.' });
       return;
     }
 
