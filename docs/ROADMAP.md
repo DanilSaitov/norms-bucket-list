@@ -4,7 +4,9 @@
 
 ## Progress
 
-Tasks are listed here as they land, newest last. Nothing has landed yet.
+Tasks are listed here as they land, newest last.
+
+- **1.1 Test harness** (2026-12-04). `npm test` runs 29 tests against `norms_bucketlist_test`, exits on its own, and never touches the development database. Frontend dependency advisories went from 25 to 0; backend from 26 to 22. The 4 remaining high-severity ones need Prisma 7 and are deferred to task 3.1.
 
 Where the app is going, in what order, and why. Read with `FEATURES.md` (what must survive) and `AUDIT.md` (what is wrong today; finding numbers like S1 refer to it).
 
@@ -51,10 +53,10 @@ The interface keeps working throughout. Tasks that change the API include the sm
 | # | Task | Resolves | Done when |
 |---|---|---|---|
 | 1.1 | **Test harness.** Separate the Express app from starting the server. Tests run against their own database, created and emptied by the test run. Replace the current tests with real ones for sign-up, login, profile and role checks. Apply non-breaking `npm audit` fixes. | R1, T1, T2, S15 | `npm test` passes, exits on its own, and leaves the development database untouched |
-| 1.2 | **Park and prune.** Remove staff review, staff accounts, the staff role, notifications, feedback responses and the Help page from server and interface. Remove the demo routes and leftover scripts. Write `docs/PARKED.md`: what was removed and how to get it back from the tag. | S7, C2, Q7 | Removed routes return 404; students and the admin can still do everything in `FEATURES.md` not marked Park or Drop |
+| 1.2 | **Park and prune.** Remove staff accounts, the staff role, notifications, feedback responses and the Help page from server and interface. The review queue stays until 1.5 so no submission is left unreviewable; the admin reviews meanwhile. Remove the demo routes and leftover scripts. Write `docs/PARKED.md`: what was removed and how to get it back from the tag. | S7, C2, Q7 | Removed routes return 404; students and the admin can still do everything in `FEATURES.md` not marked Park or Drop |
 | 1.3 | **Harden accounts.** Server-side validation for every auth endpoint. Emails stored lower-case. Attempt limits on login, sign-up and uploads. Refuse to start without `JWT_SECRET`. Check the account still exists and read its role from the database on each request. One error handler that returns plain JSON. Standard security headers. | S4, S5, S6, S8, S9, S10, S12, S14, C3 | Each listed finding has a test that fails before and passes after |
 | 1.4 | **Split the controller.** One route file and one handler file per subject: auth, traditions, entries, feedback, suggestions. Shared error handling instead of a try/catch in every function. No behaviour change. | Q3, Q4 | Tests pass unchanged; no file over about 250 lines |
-| 1.5 | **New data model.** One baseline migration. `entries` replaces submissions: logging completes a tradition; a student can edit the note, replace the photo, or remove the entry; one entry per student per tradition. Traditions are retired, never deleted. `category` and `approved` go. Length limits on all text. | C5, C6, Q5, S12 | Tests cover log, edit, remove, duplicate refused, and another student's entry refused |
+| 1.5 | **New data model.** One baseline migration. The review queue and the pending state are removed here. `entries` replaces submissions: logging completes a tradition; a student can edit the note, replace the photo, or remove the entry; one entry per student per tradition. Traditions are retired, never deleted. `category` and `approved` go. Length limits on all text. | C5, C6, Q5, S12 | Tests cover log, edit, remove, duplicate refused, and another student's entry refused |
 | 1.6 | **Photo pipeline.** Every upload is decoded and re-encoded on the server to a display size and a thumbnail, with metadata stripped. Files get server-chosen names. Student photos and avatars are served only to their owner through the API, with caching. Tradition banners stay public. Avatars move out of the user record. Student uploads leave git. | S1, S2, S3, S11, S16, C4, R3, R4 | The S1 upload is refused; a photo fetched without its owner's session returns 404; a stored photo has no location data |
 
 **Risk note for 1.3, 1.5 and 1.6:** these touch authentication and other users' data, so each gets a full diff read and a second, independent review.
@@ -80,7 +82,7 @@ Accessibility findings A3 and A4 are closed screen by screen: each screen task c
 
 | # | Task | Resolves | Done when |
 |---|---|---|---|
-| 3.1 | **One deployable service.** Express serves the built website. Cookie set to same-site. Configuration from environment only. Web app manifest and icons so it installs to a home screen. | S13 | A production build runs locally from one command |
+| 3.1 | **One deployable service.** Upgrade to Prisma 7 to clear the remaining dependency advisories. Express serves the built website. Cookie set to same-site. Configuration from environment only. Web app manifest and icons so it installs to a home screen. | S13 | A production build runs locally from one command |
 | 3.2 | **Hosting.** Deploy the app, database and photo storage. Daily database backups, with one restore tested. Health check. **Needs Danil: provider choice and accounts.** | R6 | A student can sign up and log a tradition at a public address |
 | 3.3 | **Password reset by email.** **Needs Danil: a domain name and an email-service account.** | | Reset link works once and expires |
 | 3.4 | **Your data.** Delete my account and everything in it. A short, plain privacy page. Both app stores require account deletion. | | Deleting an account removes its entries and photo files |

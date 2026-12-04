@@ -17,8 +17,8 @@ Read before working:
 ## Commands (run from repo root)
 | Task | Command |
 |---|---|
-| Backend tests | `npx jest --forceExit` (plain `npm test` passes but never exits: open handles) |
-| One test file | `npx jest tests/login.test.js --forceExit` |
+| Backend tests | `npm test` |
+| One test file | `npx jest tests/auth.test.js` |
 | Start API (port 3000) | `npm start` |
 | Start frontend (port 5173) | `npm --prefix frontend run dev` |
 | Frontend lint | `npm --prefix frontend run lint` |
@@ -29,7 +29,8 @@ Read before working:
 | Regenerate Prisma client | `npx prisma generate` |
 
 ## Layout
-- `src/index.js`: Express app, CORS (any localhost port), `/uploads` static, mounts routes. Exports `app`.
+- `src/app.js`: Express app, CORS (any localhost port), `/uploads` static, mounts routes. Exports `app`; does not listen.
+- `src/server.js`: requires the app and listens on `PORT` (default 3000). `npm start` runs it.
 - `src/routes/`: `authRoutes`, `traditionsDbRoutes` (traditions, submissions, review, suggestions), `feedbackRoutes`, `notificationRoutes`.
 - `src/controllers/`: `authController.js`, `traditionsDbController.js` (most business logic).
 - `src/middleware/auth.js`: `authenticate` (sets `req.userId`, `req.role`) and `requireRole('admin' | [...])`. Roles: `student`, `staff`, `admin`.
@@ -39,8 +40,10 @@ Read before working:
 - `frontend/src/pages/`: one page + CSS file per screen. `components/DashboardShell.jsx` is the shared layout.
 
 ## Testing notes
-- Backend tests are integration tests against the **real database in `.env`**. They create and delete users (`works`, `profiletest`, ...). Roadmap task 1.1 moves them to their own database.
-- `tests/database_access.test.js` expects exactly **18 traditions** (the seed). Re-seed if that count drifts.
+- Backend tests are integration tests against a real PostgreSQL database: the one in `.env` with `_test` appended (`norms_bucketlist_test`). Never the development database.
+- `tests/env.js` (Jest `setupFiles`) points `DATABASE_URL` at it in every test file; `tests/globalSetup.js` runs `prisma migrate deploy` on it, which creates it if missing.
+- Each test file starts with `resetDb()` from `tests/helpers.js` (truncates every app table, refuses if the database name doesn't end in `_test`) and creates the rows it needs. No seed, no mocks. `loginAs(role)` gives a logged-in supertest agent.
+- Files run serially (`maxWorkers: 1`) because they share one database. Requests go straight to `src/app.js` via supertest; nothing listens on a port.
 - Seeded logins (local dev only): `staff@charlotte.edu` / `staff123`, `admin@charlotte.edu` / `admin123`.
 
 ## Local environment (this machine)

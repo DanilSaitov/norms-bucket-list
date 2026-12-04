@@ -6,7 +6,6 @@ const cors = require('cors');
 const path = require('path');
 
 const app = express();
-const port = process.env.PORT || 3000;
 
 // Import routes
 const authRoutes = require('./routes/authRoutes');
@@ -102,13 +101,6 @@ app.get('/db', async (req, res) => {
 			console.error('Error closing pool:', e.message);
 		}
 	}
-});
-
-app.listen(port, () => {
-	console.log(`Listening on http://localhost:${port}`);
-	console.log(`- Home: http://localhost:${port}/`);
-	console.log(`- Hello page: http://localhost:${port}/hello`);
-	console.log(`- DB page: http://localhost:${port}/db  (requires DATABASE_URL)`);
 });
 
 module.exports = app;

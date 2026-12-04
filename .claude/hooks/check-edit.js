@@ -32,7 +32,7 @@ process.stdin.on('end', () => {
     cwd = path.join(root, 'frontend');
   } else if (/^(src|tests|prisma|scripts)\/.*\.js$/.test(rel)) {
     cmd = 'npx';
-    args = ['jest', '--findRelatedTests', rel, '--passWithNoTests', '--forceExit'];
+    args = ['jest', '--findRelatedTests', rel, '--passWithNoTests'];
   } else {
     process.exit(0);
   }

@@ -6,7 +6,7 @@ UNC Charlotte campus traditions tracker for students.
 
 - `/src` - Node.js/Express backend
 - `/frontend` - React web app (Vite)
-- `/tests` - Jest unit tests
+- `/tests` - Jest integration tests
 - `/.github` - Project documentation
 
 ## Tech Stack
@@ -59,6 +59,7 @@ UNC Charlotte campus traditions tracker for students.
    ```bash
    npm test
    ```
+   Tests use their own database, named after the one in `DATABASE_URL` with `_test` appended (e.g. `norms_bucketlist_test`). It is created and migrated automatically and emptied before each test file; your development data is never touched.
 
 6. **Start backend server:**
    ```bash
@@ -90,12 +91,6 @@ UNC Charlotte campus traditions tracker for students.
    npm run dev
    ```
    Frontend runs on `http://localhost:5173`
-
-### Running Console App
-
-```bash
-npm run console
-```
 
 ## Development
 
