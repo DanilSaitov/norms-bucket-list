@@ -1,60 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import { Link } from 'react-router-dom';
 import DashboardShell from '../components/DashboardShell';
 import './StaffDashboard.css';
 
-const API = 'http://localhost:3000/api';
-
 function StaffDashboard() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
-        const authUser = response.data.user;
-
-        if (authUser.role !== 'admin') {
-          navigate('/home');
-          return;
-        }
-
-        if (!cancelled) {
-          setUser(authUser);
-          setLoading(false);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          navigate('/login');
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [navigate]);
-
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-  };
-
-  if (loading) {
-    return <div className="loading">Loading...</div>;
-  }
-
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <div className="staff-dashboard">
         <section className="staff-dashboard__hero">
           <p className="staff-dashboard__eyebrow">Admin Dashboard</p>

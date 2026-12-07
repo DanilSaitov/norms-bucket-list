@@ -1,25 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
 import DashboardShell from '../components/DashboardShell';
 import './ManageTraditions.css';
-
-const API_BASE_URL = 'http://localhost:3000';
-const API = `${API_BASE_URL}/api`;
-const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80';
-
-function resolveTraditionImage(image) {
-  if (!image) return FALLBACK_IMAGE;
-  if (image.startsWith('http://') || image.startsWith('https://')) return image;
-  if (image.startsWith('/')) return `${API_BASE_URL}${image}`;
-  return `${API_BASE_URL}/${image}`;
-}
-
-function normalizeTraditions(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (payload?.traditions && Array.isArray(payload.traditions)) return payload.traditions;
-  return [];
-}
 
 function parseTagInput(value) {
   return [...new Set(
@@ -37,11 +19,6 @@ function truncateDescription(text) {
 }
 
 function ManageTraditions() {
-  const navigate = useNavigate();
-
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
-
   const [searchTerm, setSearchTerm] = useState('');
   const [traditions, setTraditions] = useState([]);
 
@@ -72,10 +49,8 @@ function ManageTraditions() {
 
   const loadTraditions = useCallback(async () => {
     try {
-      const response = await axios.get(`${API}/traditions/all`, {
-        withCredentials: true,
-      });
-      setTraditions(normalizeTraditions(response.data));
+      const response = await api.get('/traditions/all');
+      setTraditions(response.data);
     } catch (error) {
       console.error('Error loading traditions:', error);
       setTraditions([]);
@@ -87,9 +62,7 @@ function ManageTraditions() {
   const shownTraditions = traditions.filter((tradition) => `${tradition.title} ${tradition.description}`.toLowerCase().includes(query));
 
   const loadTagOptions = useCallback(async () => {
-    const response = await axios.get(`${API}/traditions/tags`, {
-      withCredentials: true,
-    });
+    const response = await api.get('/traditions/tags');
 
     const tags = Array.isArray(response.data?.tags) ? response.data.tags : [];
     setAvailableTags(tags);
@@ -97,38 +70,8 @@ function ManageTraditions() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
-        const authUser = response.data.user;
-
-        if (authUser.role !== 'admin') {
-          navigate('/home');
-          return;
-        }
-
-        if (!cancelled) {
-          setUser(authUser);
-          setLoading(false);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          navigate('/login');
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [navigate]);
-
-  useEffect(() => {
-    if (!user) return;
     loadTraditions();
-  }, [user, loadTraditions]);
+  }, [loadTraditions]);
 
   useEffect(() => {
     if (!message.text) return undefined;
@@ -139,15 +82,6 @@ function ManageTraditions() {
 
     return () => window.clearTimeout(timeoutId);
   }, [message.text]);
-
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-  };
 
   const openEditModal = (tradition) => {
     setSelectedTradition(tradition);
@@ -202,9 +136,7 @@ function ManageTraditions() {
   const uploadBanner = async (file) => {
     const formData = new FormData();
     formData.append('image', file);
-    const response = await axios.post(`${API}/traditions/upload-image`, formData, {
-      withCredentials: true,
-    });
+    const response = await api.post('/traditions/upload-image', formData);
     return response.data.image;
   };
 
@@ -234,16 +166,12 @@ function ManageTraditions() {
         imagePath = await uploadBanner(newBannerFile);
       }
 
-      await axios.patch(
-        `${API}/traditions/${selectedTradition.tradition_id}`,
-        {
-          title,
-          description,
-          image: imagePath,
-          tags,
-        },
-        { withCredentials: true },
-      );
+      await api.patch(`/traditions/${selectedTradition.tradition_id}`, {
+        title,
+        description,
+        image: imagePath,
+        tags,
+      });
 
       await loadTraditions();
       closeEditModal();
@@ -267,11 +195,7 @@ function ManageTraditions() {
     setMessage({ type: '', text: '' });
 
     try {
-      await axios.patch(
-        `${API}/traditions/${selectedTradition.tradition_id}`,
-        { is_active: isActive },
-        { withCredentials: true },
-      );
+      await api.patch(`/traditions/${selectedTradition.tradition_id}`, { is_active: isActive });
 
       await loadTraditions();
       closeEditModal();
@@ -310,16 +234,12 @@ function ManageTraditions() {
     try {
       const uploadedImage = await uploadBanner(addForm.imageFile);
 
-      await axios.post(
-        `${API}/traditions`,
-        {
-          title,
-          description,
-          image: uploadedImage,
-          tags,
-        },
-        { withCredentials: true },
-      );
+      await api.post('/traditions', {
+        title,
+        description,
+        image: uploadedImage,
+        tags,
+      });
 
       setAddForm({
         title: '',
@@ -341,12 +261,8 @@ function ManageTraditions() {
     }
   };
 
-  if (loading) {
-    return <div className="loading">Loading...</div>;
-  }
-
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <section className="manage-search-row">
         <div className="manage-search-input-container">
           <input
@@ -391,7 +307,7 @@ function ManageTraditions() {
             <article key={tradition.tradition_id} className="manage-card">
               <div className="manage-card__media">
                 <img
-                  src={resolveTraditionImage(tradition.image)}
+                  src={tradition.image}
                   alt={tradition.title || 'Tradition'}
                 />
               </div>
@@ -461,7 +377,7 @@ function ManageTraditions() {
 
             <div className="manage-modal-preview">
               <img
-                src={newBannerFile ? URL.createObjectURL(newBannerFile) : resolveTraditionImage(editForm.imagePath)}
+                src={newBannerFile ? URL.createObjectURL(newBannerFile) : editForm.imagePath}
                 alt="Tradition banner preview"
               />
             </div>

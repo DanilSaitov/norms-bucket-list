@@ -1,45 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import React, { useState } from 'react';
+import api from '../api';
 import DashboardShell from '../components/DashboardShell';
 import './Feedback.css';
 
-const API = 'http://localhost:3000/api';
-
 function Feedback() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-
   const [formData, setFormData] = useState({
     subject: '',
     message: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-
-  const loadUser = async () => {
-    try {
-      const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
-      const currentUser = response.data.user;
-      
-      if (currentUser.role === 'admin') {
-        navigate('/home');
-        return;
-      }
-      
-      setUser(currentUser);
-      return currentUser;
-    } catch (err) {
-      console.error('Not authenticated:', err);
-      navigate('/login');
-      throw err;
-    }
-  };
-
-  useEffect(() => {
-    loadUser().finally(() => setLoading(false));
-  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -55,7 +25,7 @@ function Feedback() {
     setMessage({ type: '', text: '' });
 
     try {
-      await axios.post(`${API}/feedback`, formData, { withCredentials: true });
+      await api.post('/feedback', formData);
 
       setMessage({
         type: 'success',
@@ -78,20 +48,8 @@ function Feedback() {
     }
   };
 
-  const handleLogout = () => {
-    navigate('/login');
-  };
-
-  if (loading) {
-    return (
-      <DashboardShell user={null} onLogout={handleLogout}>
-        <div className="feedback-loading">Loading...</div>
-      </DashboardShell>
-    );
-  }
-
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <div className="feedback-container">
         <div className="feedback-header">
           <h1>Submit Feedback</h1>

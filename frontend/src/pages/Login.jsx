@@ -3,7 +3,8 @@
 
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
+import { useSession } from '../session';
 import './Auth.css';
 
 function Login() {
@@ -19,6 +20,7 @@ function Login() {
   
   // React Router navigation
   const navigate = useNavigate();
+  const { refresh } = useSession();
 
   // Handle input changes
   const handleChange = (e) => {
@@ -36,18 +38,11 @@ function Login() {
 
     try {
       // Call login API
-      const response = await axios.post('http://localhost:3000/api/auth/login', formData, {
-        withCredentials: true // Include cookies in request
-      });
+      await api.post('/auth/login', formData);
 
-      console.log('Login successful:', response.data);
-      
-      const role = response.data?.user?.role;
-      if (role === 'admin') {
-        navigate('/admin');
-      } else {
-        navigate('/home');
-      }
+      // The login response has no avatar, so the session reads the full user.
+      const user = await refresh();
+      navigate(user?.role === 'admin' ? '/admin' : '/home');
 
     } catch (err) {
       // Display error message from server

@@ -1,47 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
 import DashboardShell from '../components/DashboardShell';
 import './SuggestTradition.css';
 
-const API = 'http://localhost:3000/api';
-
 function SuggestTradition() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-
   const [formData, setFormData] = useState({
     title: '',
     description: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-
-  const loadUser = async () => {
-    try {
-      const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
-      setUser(response.data.user);
-      return response.data.user;
-    } catch (err) {
-      console.error('Not authenticated:', err);
-      navigate('/login');
-      throw err;
-    }
-  };
-
-  const checkAuthentication = async () => {
-    try {
-      await loadUser();
-      setLoading(false);
-    } catch (err) {
-      // Error handled in loadUser
-    }
-  };
-
-  React.useEffect(() => {
-    checkAuthentication();
-  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -60,10 +28,10 @@ function SuggestTradition() {
     setSubmitting(true);
 
     try {
-      await axios.post(`${API}/traditions/suggestions`, {
+      await api.post('/traditions/suggestions', {
         title: formData.title.trim(),
         description: formData.description.trim(),
-      }, { withCredentials: true });
+      });
 
       setMessage({
         type: 'success',
@@ -82,21 +50,8 @@ function SuggestTradition() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
-      navigate('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
-  };
-
-  if (loading) {
-    return <div className="loading">Loading...</div>;
-  }
-
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <div className="suggest-page">
         <header className="suggest-page__header">
           <h1 className="suggest-page__title">Suggest a Tradition</h1>

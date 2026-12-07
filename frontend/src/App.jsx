@@ -1,7 +1,9 @@
 // Main App Component
 // Sets up routing for the entire application
 
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { SessionContext, useSession, useSessionState } from './session';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Home from './pages/Home';
@@ -15,29 +17,55 @@ import AdminSuggestions from './pages/AdminSuggestions';
 import SuggestTradition from './pages/SuggestTradition';
 import ManageTraditions from './pages/ManageTraditions';
 
+// Without a role, any signed-in user may pass. Every signed-in page re-reads the session, as another
+// tab may have signed out or in as someone else; a different account remounts the page.
+function Guard({ role }) {
+  const { user, refresh } = useSession();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    refresh();
+  }, [pathname, refresh]);
+
+  if (user === undefined) return <div className="loading">Loading...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (role && user.role !== role) return <Navigate to={user.role === 'admin' ? '/admin' : '/home'} replace />;
+  return <Outlet key={user.user_id} />;
+}
+
 function App() {
+  const session = useSessionState();
+
   return (
-    <Router>
-      <Routes>
-        {/* Landing page */}
-        <Route path="/" element={<Landing />} />
-        
-        {/* Authentication routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        
-        {/* Protected routes */}
-        <Route path="/home" element={<Home />} />
-        <Route path="/admin" element={<StaffDashboard />} />
-        <Route path="/completed" element={<CompletedTraditions />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/suggest" element={<SuggestTradition />} />
-        <Route path="/admin/suggestions" element={<AdminSuggestions />} />
-        <Route path="/admin/manage-traditions" element={<ManageTraditions />} />
-        <Route path="/feedback" element={<Feedback />} />
-        <Route path="/admin/feedback" element={<AdminFeedback />} />
-      </Routes>
-    </Router>
+    <SessionContext.Provider value={session}>
+      <Router>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+
+          <Route element={<Guard role="student" />}>
+            <Route path="/home" element={<Home />} />
+            <Route path="/completed" element={<CompletedTraditions />} />
+            <Route path="/feedback" element={<Feedback />} />
+          </Route>
+
+          <Route element={<Guard />}>
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/suggest" element={<SuggestTradition />} />
+          </Route>
+
+          <Route element={<Guard role="admin" />}>
+            <Route path="/admin" element={<StaffDashboard />} />
+            <Route path="/admin/suggestions" element={<AdminSuggestions />} />
+            <Route path="/admin/manage-traditions" element={<ManageTraditions />} />
+            <Route path="/admin/feedback" element={<AdminFeedback />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Router>
+    </SessionContext.Provider>
   );
 }
 

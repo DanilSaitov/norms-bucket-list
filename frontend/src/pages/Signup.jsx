@@ -3,7 +3,8 @@
 
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
+import { useSession } from '../session';
 import './Auth.css';
 
 function Signup() {
@@ -21,6 +22,7 @@ function Signup() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { refresh } = useSession();
 
   // Update form fields
   const handleChange = (e) => {
@@ -65,12 +67,9 @@ function Signup() {
       const { confirmPassword: _confirmPassword, ...signupData } = formData;
 
       // Call signup API
-      const response = await axios.post('http://localhost:3000/api/auth/signup', signupData, {
-        withCredentials: true
-      });
+      await api.post('/auth/signup', signupData);
+      await refresh();
 
-      console.log('Signup successful:', response.data);
-      
       // Redirect to home page
       navigate('/home');
 

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { photoUrl } from '../api';
+import { useSession } from '../session';
 import charlotteLogoWhite from '../assets/homepage/charlotteLogoWhite.png';
 import '../pages/Home.css';
 
-function DashboardShell({ user, onLogout, children }) {
+function DashboardShell({ children }) {
+  const { user, logout } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const dashboardPath = user?.role === 'admin' ? '/admin' : '/home';
@@ -45,7 +48,7 @@ function DashboardShell({ user, onLogout, children }) {
           <Link to="/profile" className="profile-button" onClick={handleNavAction}>
             <span className="profile-avatar">
               {user?.avatar ? (
-                <img src={`http://localhost:3000/api/photos/${user.avatar}?size=thumb`} alt="" className="profile-avatar__img" />
+                <img src={photoUrl(user.avatar, 'thumb')} alt="" className="profile-avatar__img" />
               ) : (
                 userInitial
               )}
@@ -90,7 +93,7 @@ function DashboardShell({ user, onLogout, children }) {
           <button
             onClick={() => {
               handleNavAction();
-              onLogout();
+              logout();
             }}
             className="logout-btn"
             type="button"

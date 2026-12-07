@@ -3,8 +3,7 @@
 // Currently a placeholder - will eventually show bucket list challenges
 
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api, { photoUrl } from '../api';
 import DashboardShell from '../components/DashboardShell';
 import './Home.css';
 
@@ -38,23 +37,6 @@ function TagBadge({ tag }) {
   );
 }
 
-const API_BASE_URL = 'http://localhost:3000';
-const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80';
-
-function resolveTraditionImage(image, cacheToken) {
-  if (!image) return FALLBACK_IMAGE;
-  if (image.startsWith('http://') || image.startsWith('https://')) return image;
-  const separator = image.includes('?') ? '&' : '?';
-  if (image.startsWith('/')) return `${API_BASE_URL}${image}${separator}v=${cacheToken}`;
-  return `${API_BASE_URL}/${image}${separator}v=${cacheToken}`;
-}
-
-function normalizeTraditions(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (payload?.traditions && Array.isArray(payload.traditions)) return payload.traditions;
-  return [];
-}
-
 function pickRandomTraditions(items, count = 3) {
   if (!Array.isArray(items) || items.length === 0) return [];
 
@@ -68,9 +50,6 @@ function pickRandomTraditions(items, count = 3) {
 }
 
 function Home() {
-  const imageCacheToken = useState(() => Date.now())[0];
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchTags, setSearchTags] = useState([]);
   const [traditions, setTraditions] = useState([]);
@@ -82,58 +61,16 @@ function Home() {
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [logError, setLogError] = useState('');
-  const navigate = useNavigate();
   const entry = activeTradition
     && entries.find((e) => e.tradition_id === activeTradition.tradition_id);
 
   useEffect(() => {
     let cancelled = false;
 
-    axios.get('http://localhost:3000/api/auth/me', {
-      withCredentials: true,
-    })
+    api.get('/traditions', { params: { search: searchTerm, tags: searchTags.join(',') } })
       .then((response) => {
         if (cancelled) return;
-        const authUser = response.data.user;
-        if (authUser.role === 'admin') {
-          navigate('/admin');
-          return;
-        }
-        setUser(authUser);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error('Not authenticated:', err);
-        navigate('/login');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [navigate]);
-
-  const handleLogout = async () => {
-    try {
-      await axios.post('http://localhost:3000/api/auth/logout', {}, {
-        withCredentials: true,
-      });
-      navigate('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
-  };
-
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-
-    axios.get(`http://localhost:3000/api/traditions?search=${searchTerm}&tags=${searchTags}`, {
-      withCredentials: true,
-    })
-      .then((response) => {
-        if (cancelled) return;
-        setTraditions(normalizeTraditions(response.data));
+        setTraditions(response.data);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -144,15 +81,13 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, [searchTerm, user, searchTags]);
+  }, [searchTerm, searchTags]);
 
   useEffect(() => {
-    if (!user) return;
-
-    axios.get(`${API_BASE_URL}/api/entries`, { withCredentials: true })
+    api.get('/entries')
       .then((response) => setEntries(response.data.entries))
       .catch((err) => console.error('Error fetching entries:', err));
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     setFeaturedTraditions(pickRandomTraditions(traditions, 3));
@@ -190,7 +125,7 @@ function Home() {
       formData.append('photo', photo);
       formData.append('note', note);
 
-      const response = await axios.post(`${API_BASE_URL}/api/entries`, formData, { withCredentials: true });
+      const response = await api.post('/entries', formData);
 
       setEntries((prev) => [response.data.entry, ...prev]);
       setPhoto(null);
@@ -203,12 +138,8 @@ function Home() {
     }
   };
 
-  if (loading) {
-    return <div className="loading">Loading...</div>;
-  }
-
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <section className="home-search-row">
         <div className="search-input-container">
           <input
@@ -269,7 +200,7 @@ function Home() {
                     aria-label={`View details for ${item.title || 'tradition'}`}
                   >
                     <img
-                      src={resolveTraditionImage(item.image, imageCacheToken)}
+                      src={item.image}
                       alt={item.title ? `${item.title}` : 'Tradition'}
                     />
                   </button>
@@ -301,7 +232,7 @@ function Home() {
           <article key={item.tradition_id ?? item.id ?? `t-${index}`} className="home-tradition-card">
             <div className="home-tradition-card__media">
               <img
-                src={resolveTraditionImage(item.image, imageCacheToken)}
+                src={item.image}
                 alt={item.title ? `${item.title}` : 'Tradition'}
               />
             </div>
@@ -337,7 +268,7 @@ function Home() {
 
             <div className="home-modal-banner">
               <img
-                src={resolveTraditionImage(activeTradition.image, imageCacheToken)}
+                src={activeTradition.image}
                 alt={activeTradition.title ? `${activeTradition.title}` : 'Tradition'}
               />
             </div>
@@ -369,7 +300,7 @@ function Home() {
                       <h4>Logged {new Date(entry.created_at).toLocaleDateString()}</h4>
                       <img
                         className="home-submitted-preview__image"
-                        src={`${API_BASE_URL}/api/photos/${entry.photo}`}
+                        src={photoUrl(entry.photo)}
                         alt="Your photo"
                       />
                       {entry.note && <p className="home-submitted-preview__text">{entry.note}</p>}

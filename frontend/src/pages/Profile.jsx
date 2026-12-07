@@ -1,21 +1,19 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { useState, useEffect } from 'react';
+import api, { photoUrl } from '../api';
+import { useSession } from '../session';
 import DashboardShell from '../components/DashboardShell';
 import './Profile.css';
 
-const API = 'http://localhost:3000/api';
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 
 function Profile() {
-  const [user, setUser] = useState(null);
+  const { user, setUser } = useSession();
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [username, setUsername] = useState('');
-  const [graduationYear, setGraduationYear] = useState('');
+  const [firstName, setFirstName] = useState(user.first_name || '');
+  const [lastName, setLastName] = useState(user.last_name || '');
+  const [username, setUsername] = useState(user.username || '');
+  const [graduationYear, setGraduationYear] = useState(user.graduation_year != null ? String(user.graduation_year) : '');
   const [submissionImages, setSubmissionImages] = useState([]);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
 
@@ -32,57 +30,12 @@ function Profile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  const photoUrl = (name, size) => `${API}/photos/${name}${size ? `?size=${size}` : ''}`;
-
-  const loadUser = useCallback(async () => {
-    const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
-    const u = response.data.user;
-    setUser(u);
-    setFirstName(u.first_name || '');
-    setLastName(u.last_name || '');
-    setUsername(u.username || '');
-    setGraduationYear(u.graduation_year != null ? String(u.graduation_year) : '');
-    setLocalAvatar(null);
-    setAvatarFile(null);
-    setRemoveAvatar(false);
-    return u;
-  }, []);
-
-  const loadSubmissionImages = useCallback(async () => {
-    try {
-      const response = await axios.get(`${API}/entries`, {
-        withCredentials: true,
-      });
-      setSubmissionImages(response.data.entries);
-    } catch (err) {
-      console.error('Error loading submitted images:', err);
-      setSubmissionImages([]);
-    }
-  }, []);
-
-  const checkAuthentication = useCallback(async () => {
-    try {
-      await loadUser();
-      await loadSubmissionImages();
-      setLoading(false);
-    } catch (err) {
-      console.error('Not authenticated:', err);
-      navigate('/login');
-    }
-  }, [navigate, loadUser, loadSubmissionImages]);
-
   useEffect(() => {
-    checkAuthentication();
-  }, [checkAuthentication]);
-
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
-      navigate('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
-  };
+    api.get('/entries')
+      .then((response) => setSubmissionImages(response.data.entries))
+      .catch((err) => console.error('Error loading submitted images:', err))
+      .finally(() => setLoading(false));
+  }, []);
 
   const avatarDisplaySrc = removeAvatar
     ? null
@@ -130,15 +83,15 @@ function Profile() {
         graduation_year: parseInt(graduationYear, 10),
       };
 
-      const { data } = await axios.patch(`${API}/auth/me`, payload, { withCredentials: true });
+      const { data } = await api.patch('/auth/me', payload);
       let saved = data.user;
 
       if (avatarFile) {
         const form = new FormData();
         form.append('photo', avatarFile);
-        saved = (await axios.put(`${API}/auth/me/avatar`, form, { withCredentials: true })).data.user;
+        saved = (await api.put('/auth/me/avatar', form)).data.user;
       } else if (removeAvatar && user?.avatar) {
-        saved = (await axios.delete(`${API}/auth/me/avatar`, { withCredentials: true })).data.user;
+        saved = (await api.delete('/auth/me/avatar')).data.user;
       }
 
       setUser(saved);
@@ -171,11 +124,10 @@ function Profile() {
 
     setSavingPassword(true);
     try {
-      const { data } = await axios.patch(
-        `${API}/auth/password`,
-        { current_password: currentPassword, new_password: newPassword },
-        { withCredentials: true }
-      );
+      const { data } = await api.patch('/auth/password', {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -195,7 +147,7 @@ function Profile() {
   }
 
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <div className="profile-page">
         <header className="profile-page__header">
           <h1 className="profile-page__title">Your profile</h1>

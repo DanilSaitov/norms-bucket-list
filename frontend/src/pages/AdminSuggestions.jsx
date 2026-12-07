@@ -1,15 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
 import DashboardShell from '../components/DashboardShell';
 import './AdminSuggestions.css';
 
-const API = 'http://localhost:3000/api';
-
 function AdminSuggestions() {
-  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
   const [suggestions, setSuggestions] = useState([]);
   const [selectedSuggestion, setSelectedSuggestion] = useState(null);
@@ -17,28 +12,9 @@ function AdminSuggestions() {
   const [reviewing, setReviewing] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
-  const loadUser = async () => {
-    try {
-      const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
-      const u = response.data.user;
-      if (u.role !== 'admin') {
-        navigate('/home');
-        return;
-      }
-      setUser(u);
-      return u;
-    } catch (err) {
-      console.error('Not authenticated:', err);
-      navigate('/login');
-      throw err;
-    }
-  };
-
   const loadSuggestions = async () => {
     try {
-      const response = await axios.get(`${API}/traditions/suggestions?status=${filter}`, {
-        withCredentials: true,
-      });
+      const response = await api.get(`/traditions/suggestions?status=${filter}`);
       setSuggestions(response.data.suggestions || []);
     } catch (err) {
       console.error('Error loading suggestions:', err);
@@ -46,18 +22,12 @@ function AdminSuggestions() {
     }
   };
 
-  const checkAuthentication = async () => {
-    try {
-      await loadUser();
+  useEffect(() => {
+    const init = async () => {
       await loadSuggestions();
       setLoading(false);
-    } catch (err) {
-      // Error handled in loadUser
-    }
-  };
-
-  useEffect(() => {
-    checkAuthentication();
+    };
+    init();
   }, [filter]);
 
   useEffect(() => {
@@ -77,10 +47,9 @@ function AdminSuggestions() {
     setMessage({ type: '', text: '' });
 
     try {
-      const response = await axios.patch(
-        `${API}/traditions/suggestions/${suggestionId}/review`,
+      await api.patch(
+        `/traditions/suggestions/${suggestionId}/review`,
         { action, admin_comment: adminComment },
-        { withCredentials: true }
       );
 
       setMessage({
@@ -106,15 +75,6 @@ function AdminSuggestions() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
-      navigate('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
-  };
-
   const getStatusBadge = (status) => {
     const classes = {
       pending: 'status-badge--pending',
@@ -134,7 +94,7 @@ function AdminSuggestions() {
   }
 
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <div className="admin-suggestions-page">
         <header className="admin-suggestions-header">
           <h1 className="admin-suggestions-title">Manage Suggestions</h1>

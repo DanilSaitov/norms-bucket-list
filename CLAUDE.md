@@ -11,8 +11,8 @@ Read before working:
 
 ## Stack
 - **Backend** (`src/`): Node + Express 5, CommonJS (`require`). Prisma 6 on PostgreSQL. JWT in an httpOnly `auth_token` cookie.
-- **Frontend** (`frontend/`): React 19 + Vite, ES modules, react-router-dom, axios. The API base URL `http://localhost:3000/api` is still hardcoded in each page; roadmap task 2.1 removes that.
-- **Tests**: Jest in `tests/` (backend). Vitest is configured in `frontend/` with no tests yet.
+- **Frontend** (`frontend/`): React 19 + Vite, ES modules, react-router-dom, axios. Requests go to the relative `/api`; in development Vite proxies `/api` and `/uploads` to `http://localhost:3000`, so they are same-origin.
+- **Tests**: Jest in `tests/` (backend; `jest.config.js` limits it to that folder). Vitest with jsdom in `frontend/`.
 
 ## Commands (run from repo root)
 | Task | Command |
@@ -21,6 +21,7 @@ Read before working:
 | One test file | `npx jest tests/auth.test.js` |
 | Start API (port 3000) | `npm start` |
 | Start frontend (port 5173) | `npm --prefix frontend run dev` |
+| Frontend tests (run once) | `npm --prefix frontend test` |
 | Frontend lint | `npm --prefix frontend run lint` |
 | Frontend build | `npm --prefix frontend run build` |
 | Apply migrations | `npx prisma migrate deploy` |
@@ -44,7 +45,12 @@ Read before working:
 - `prisma/schema.prisma`: models User, Tradition, Tag, Entry, Suggestion, Feedback. DB tables are snake_case via `@@map`. An Entry is one student's log of one tradition (`@@unique([user_id, tradition_id])`): it exists or it does not, with no status. Deleting a user deletes their entries, suggestions and feedback; a tradition with entries cannot be deleted, only retired.
 - `prisma/migrations/`: the baseline migration (`init`), then `avatar` (replaces `users.profile_image_url` with `avatar`). Later schema changes add migrations on top.
 - `prisma/seed.js`: the admin user and the owner's 18 traditions. Their titles, descriptions, tags and images are his text: do not edit them. Re-running the seed skips traditions whose title already exists.
-- `frontend/src/pages/`: one page + CSS file per screen. `components/DashboardShell.jsx` is the shared layout.
+- `frontend/vite.config.js`: the dev proxy (`server.proxy`) for `/api` and `/uploads`. `vitest.config.js` holds the test settings.
+- `frontend/src/api.js`: the one axios instance (`baseURL: '/api'`) and `photoUrl(name, size)`. Nothing else imports axios; pages call `api.get('/entries')` directly. Tradition `image` values are `/uploads/traditions/...` paths and are used as `src` as they are.
+- `frontend/src/session.js`: `useSessionState()` holds the user (`undefined` until the first `GET /auth/me` answers, then the user or `null`), with `refresh()`, `setUser()` and `logout()`; `useSession()` reads it. Nothing else asks for `/auth/me`. Only the latest word counts: a re-read that answers after a newer re-read, a `setUser()` or a logout is ignored. A 401 from any request other than `GET /auth/me` re-reads the session rather than signing out, because a wrong current password is also a 401. `logout()` forgets the user only if `POST /auth/logout` succeeds. Login and sign-up call `refresh()` before navigating.
+- `frontend/src/App.jsx`: provides the session and declares every route. `Guard` decides who sees what: `/home`, `/completed`, `/feedback` are student-only (an admin goes to `/admin`); `/profile`, `/suggest` need any signed-in user; `/admin` and its pages are admin-only (a student goes to `/home`); signed out goes to `/login`; unknown paths go to `/`. Every signed-in page re-reads the session when the path changes, since another tab may have signed out or in as someone else; the page is keyed on `user_id`, so a different account remounts it. It shows "Loading..." only until the first `/auth/me` answers, not on later re-reads. The server enforces roles; pages add no checks of their own.
+- `frontend/src/pages/`: one page + CSS file per screen. `components/DashboardShell.jsx` is the shared layout; it reads the user and `logout` from the session and takes only `children`.
+- `frontend/src/App.test.jsx`: drives the real `App` at an address set with `window.history.pushState`, faking the server through `api.defaults.adapter`. No mocking library.
 
 ## Testing notes
 - Backend tests are integration tests against a real PostgreSQL database: the one in `.env` with `_test` appended (`norms_bucketlist_test`). Never the development database.
@@ -76,7 +82,7 @@ Read before working:
 - Routes that take an id put `idParam(name)` after the auth checks; handlers read the number from `req.params` and do not re-check it.
 - Every query for "my" data filters on `req.userId`. Never trust an id from the request to decide whose data it is.
 - Schema changes: edit `schema.prisma`, then `npx prisma migrate dev --name <descriptive>`, and include the migration folder.
-- After a backend change, run the related Jest tests. After a frontend change, run lint and build. A PostToolUse hook (`.claude/hooks/check-edit.js`) does the per-file check automatically.
+- After a backend change, run the related Jest tests. After a frontend change, run the frontend tests, lint and build. A PostToolUse hook (`.claude/hooks/check-edit.js`) does the per-file check automatically.
 - A change in behaviour comes with a test that would have failed before it.
 
 ## Quality bar

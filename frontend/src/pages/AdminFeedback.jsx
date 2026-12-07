@@ -1,41 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api';
 import DashboardShell from '../components/DashboardShell';
 import './AdminFeedback.css';
 
-const API = 'http://localhost:3000/api';
-
 function AdminFeedback() {
-  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
   const [feedback, setFeedback] = useState([]);
   const [message, setMessage] = useState({ type: '', text: '' });
 
-  const loadUser = async () => {
-    try {
-      const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
-      const userData = response.data.user;
-
-      if (userData.role !== 'admin') {
-        navigate('/home');
-        return;
-      }
-
-      setUser(userData);
-      return userData;
-    } catch (err) {
-      console.error('Not authenticated:', err);
-      navigate('/login');
-      throw err;
-    }
-  };
-
   const loadFeedback = async () => {
     try {
-      const response = await axios.get(`${API}/feedback`, { withCredentials: true });
+      const response = await api.get('/feedback');
       setFeedback(response.data.feedback);
     } catch (error) {
       console.error('Load feedback error:', error);
@@ -48,21 +24,15 @@ function AdminFeedback() {
 
   useEffect(() => {
     const init = async () => {
-      try {
-        await loadUser();
-        await loadFeedback();
-      } catch (error) {
-        console.error('Init error:', error);
-      } finally {
-        setLoading(false);
-      }
+      await loadFeedback();
+      setLoading(false);
     };
     init();
   }, []);
 
   const handleStatusChange = async (feedbackId, newStatus) => {
     try {
-      await axios.patch(`${API}/feedback/${feedbackId}/status`, { status: newStatus }, { withCredentials: true });
+      await api.patch(`/feedback/${feedbackId}/status`, { status: newStatus });
       await loadFeedback(); // Refresh the list
       setMessage({
         type: 'success',
@@ -95,20 +65,16 @@ function AdminFeedback() {
     }
   };
 
-  const handleLogout = () => {
-    navigate('/login');
-  };
-
   if (loading) {
     return (
-      <DashboardShell user={null} onLogout={handleLogout}>
+      <DashboardShell>
         <div className="admin-feedback-loading">Loading...</div>
       </DashboardShell>
     );
   }
 
   return (
-    <DashboardShell user={user} onLogout={handleLogout}>
+    <DashboardShell>
       <div className="admin-feedback-container">
         <div className="admin-feedback-header">
           <h1>Feedback Management</h1>
