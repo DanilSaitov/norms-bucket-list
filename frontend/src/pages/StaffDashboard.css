@@ -72,16 +72,6 @@
   color: #046a38;
 }
 
-.staff-card--primary {
-  background: linear-gradient(135deg, #046a38, #0d7c46);
-  color: #fff;
-}
-
-.staff-card--primary .staff-card__label,
-.staff-card--primary span {
-  color: rgba(255, 255, 255, 0.86);
-}
-
 @media (max-width: 900px) {
   .staff-dashboard {
     padding: 20px;

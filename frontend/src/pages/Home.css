@@ -123,34 +123,6 @@
   justify-content: flex-end;
 }
 
-.home-modal-status {
-  margin-top: 2px;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  align-self: flex-end;
-  text-align: right;
-}
-
-.home-modal-status h4 {
-  margin: 0 0 6px;
-  font-size: 0.98rem;
-  font-weight: 700;
-}
-
-.home-modal-status p {
-  margin: 2px 0;
-  font-size: 0.92rem;
-  line-height: 1.35;
-}
-
-.home-modal-status-card {
-  display: grid;
-  gap: 2px;
-  justify-items: end;
-}
-
 .home-submission-form {
   display: flex;
   flex-direction: column;

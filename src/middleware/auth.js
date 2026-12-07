@@ -11,8 +11,9 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 
 const INVALID_TOKEN = 'Invalid or expired token. Please login again.';
 
-function signToken(userId) {
-  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: '7d' });
+// ver is the account's session_version at sign-in; a password change bumps it and ends every older token.
+function signToken(userId, sessionVersion) {
+  return jwt.sign({ userId, ver: sessionVersion }, JWT_SECRET, { expiresIn: '7d' });
 }
 
 /**
@@ -43,8 +44,11 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: INVALID_TOKEN });
   }
 
-  const user = await prisma.user.findUnique({ where: { user_id: userId }, select: { role: true } });
-  if (!user) {
+  const user = await prisma.user.findUnique({
+    where: { user_id: userId },
+    select: { role: true, session_version: true },
+  });
+  if (!user || payload.ver !== user.session_version) {
     return res.status(401).json({ error: INVALID_TOKEN });
   }
 

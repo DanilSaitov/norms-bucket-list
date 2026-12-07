@@ -12,7 +12,7 @@ app.use(helmet());
 
 const authRoutes = require('./routes/auth');
 const traditionRoutes = require('./routes/traditions');
-const submissionRoutes = require('./routes/submissions');
+const entryRoutes = require('./routes/entries');
 const suggestionRoutes = require('./routes/suggestions');
 const feedbackRoutes = require('./routes/feedback');
 
@@ -44,9 +44,9 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads'), {
 }));
 
 app.use('/api/auth', authRoutes);
-app.use('/api/traditions', submissionRoutes);
 app.use('/api/traditions', suggestionRoutes);
 app.use('/api/traditions', traditionRoutes);
+app.use('/api/entries', entryRoutes);
 app.use('/api/feedback', feedbackRoutes);
 
 app.use('/api', (req, res) => {

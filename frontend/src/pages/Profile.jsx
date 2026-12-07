@@ -52,10 +52,10 @@ function Profile() {
 
   const loadSubmissionImages = useCallback(async () => {
     try {
-      const response = await axios.get(`${API}/traditions/submissions/me`, {
+      const response = await axios.get(`${API}/entries`, {
         withCredentials: true,
       });
-      setSubmissionImages(Array.isArray(response.data.submissions) ? response.data.submissions : []);
+      setSubmissionImages(response.data.entries);
     } catch (err) {
       console.error('Error loading submitted images:', err);
       setSubmissionImages([]);
@@ -321,7 +321,7 @@ function Profile() {
             <div className="profile-image-gallery">
               {submissionImages.map((submission) => (
                 <div
-                  key={submission.submission_id}
+                  key={submission.entry_id}
                   className="profile-image-item"
                   onClick={() => setSelectedSubmission(submission)}
                   role="button"
@@ -334,7 +334,7 @@ function Profile() {
                   }}
                 >
                   <img
-                    src={resolveSubmissionImage(submission.image_submission)}
+                    src={resolveSubmissionImage(submission.photo)}
                     alt={submission.tradition?.title || 'Submission image'}
                     className="profile-image-item__img"
                   />
@@ -342,11 +342,8 @@ function Profile() {
                     <h4 className="profile-image-item__title">
                       {submission.tradition?.title || 'Unknown Tradition'}
                     </h4>
-                    <p className={`profile-image-item__status profile-image-item__status--${submission.status.toLowerCase()}`}>
-                      {submission.status}
-                    </p>
                     <p className="profile-image-item__date">
-                      {new Date(submission.submitted_at).toLocaleDateString()}
+                      {new Date(submission.created_at).toLocaleDateString()}
                     </p>
                   </div>
                 </div>
@@ -417,21 +414,13 @@ function Profile() {
               </button>
               <div className="profile-image-modal__content">
                 <img
-                  src={resolveSubmissionImage(selectedSubmission.image_submission)}
+                  src={resolveSubmissionImage(selectedSubmission.photo)}
                   alt={selectedSubmission.tradition?.title || 'Selected submission image'}
                   className="profile-image-modal__img"
                 />
                 <div className="profile-image-modal__meta">
                   <h3>{selectedSubmission.tradition?.title || 'Submission image'}</h3>
-                  <p>
-                    <span className={`status-badge status-badge--${selectedSubmission.status.toLowerCase()}`}>
-                      {selectedSubmission.status}
-                    </span>
-                  </p>
-                  <p>Submitted: {new Date(selectedSubmission.submitted_at).toLocaleDateString()}</p>
-                  {selectedSubmission.admin_comment && (
-                    <p>Staff comment: {selectedSubmission.admin_comment}</p>
-                  )}
+                  <p>Logged: {new Date(selectedSubmission.created_at).toLocaleDateString()}</p>
                 </div>
               </div>
             </div>

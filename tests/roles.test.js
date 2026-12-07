@@ -7,7 +7,11 @@ const adminOnly = [
   ['post', '/api/traditions'],
   ['get', '/api/traditions/suggestions'],
   ['get', '/api/feedback'],
-  ['get', '/api/traditions/review/pending-traditions'],
+  ['get', '/api/traditions/all'],
+  ['patch', '/api/traditions/1'],
+  ['post', '/api/traditions/upload-image'],
+  ['patch', '/api/traditions/suggestions/1/review'],
+  ['patch', '/api/feedback/1/status'],
 ];
 
 const removed = [
@@ -15,16 +19,16 @@ const removed = [
   ['get', '/api/auth/staff'],
   ['patch', '/api/feedback/1/respond'],
   ['get', '/db'],
+  ['get', '/api/traditions/submissions/me'],
+  ['get', '/api/traditions/review/pending-traditions'],
 ];
 
 let student;
-let staff;
 let admin;
 
 beforeAll(async () => {
   await resetDb();
   student = await loginAs('student');
-  staff = await loginAs('staff');
   admin = await loginAs('admin');
 });
 
@@ -37,14 +41,6 @@ test.each(adminOnly)('%s %s without a session returns 401', async (method, path)
 
 test.each(adminOnly)('%s %s as a student returns 403', async (method, path) => {
   const res = await student[method](path);
-  expect(res.status).toBe(403);
-});
-
-test.each([
-  ['get', '/api/feedback'],
-  ['post', '/api/traditions'],
-])('%s %s as staff returns 403', async (method, path) => {
-  const res = await staff[method](path);
   expect(res.status).toBe(403);
 });
 

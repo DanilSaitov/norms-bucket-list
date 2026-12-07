@@ -41,13 +41,6 @@ function TagBadge({ tag }) {
 const API_BASE_URL = 'http://localhost:3000';
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80';
 
-function formatDateTime(value) {
-  if (!value) return 'N/A';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'N/A';
-  return date.toLocaleString();
-}
-
 function resolveTraditionImage(image, cacheToken) {
   if (!image) return FALLBACK_IMAGE;
   if (image.startsWith('http://') || image.startsWith('https://')) return image;
@@ -80,20 +73,18 @@ function Home() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchTags, setSearchTags] = useState([]);
-  const [sortBy, setSortBy] = useState('');
   const [traditions, setTraditions] = useState([]);
   const [featuredTraditions, setFeaturedTraditions] = useState([]);
   const [activeTradition, setActiveTradition] = useState(null);
-  const [submissionStatus, setSubmissionStatus] = useState(null);
+  const [entries, setEntries] = useState([]);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [isSubmissionOpen, setIsSubmissionOpen] = useState(false);
-  const [submissionImage, setSubmissionImage] = useState(null);
-  const [submissionText, setSubmissionText] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [submissionError, setSubmissionError] = useState('');
+  const [logError, setLogError] = useState('');
   const navigate = useNavigate();
-  const canCreateSubmission = !submissionStatus || submissionStatus.status === 'denied';
-  const hasLockedSubmission = Boolean(submissionStatus && !canCreateSubmission);
+  const entry = activeTradition
+    && entries.find((e) => e.tradition_id === activeTradition.tradition_id);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,7 +128,7 @@ function Home() {
     if (!user) return;
     let cancelled = false;
 
-    axios.get(`http://localhost:3000/api/traditions?search=${searchTerm}&tags=${searchTags}&sortBy=${sortBy}`, {
+    axios.get(`http://localhost:3000/api/traditions?search=${searchTerm}&tags=${searchTags}`, {
       withCredentials: true,
     })
       .then((response) => {
@@ -153,88 +144,60 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, [searchTerm, user, searchTags, sortBy]);
+  }, [searchTerm, user, searchTags]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    axios.get(`${API_BASE_URL}/api/entries`, { withCredentials: true })
+      .then((response) => setEntries(response.data.entries))
+      .catch((err) => console.error('Error fetching entries:', err));
+  }, [user]);
 
   useEffect(() => {
     setFeaturedTraditions(pickRandomTraditions(traditions, 3));
   }, [traditions]);
 
-  const fetchSubmissionStatus = async (traditionId) => {
-    try {
-      const response = await axios.get(
-        `${API_BASE_URL}/api/traditions/${traditionId}/submissions/me`,
-        { withCredentials: true },
-      );
-      setSubmissionStatus(response.data.submission || null);
-    } catch (err) {
-      console.error('Error fetching submission status:', err);
-      setSubmissionStatus(null);
-    }
-  };
-
   const handleViewDetails = (item) => {
     setActiveTradition(item);
     setIsDetailsOpen(true);
-    setIsSubmissionOpen(false);
-    setSubmissionImage(null);
-    setSubmissionText('');
-    setSubmissionError('');
-    fetchSubmissionStatus(item.tradition_id ?? item.id);
+    setPhoto(null);
+    setNote('');
+    setLogError('');
   };
 
   const closeDetails = () => {
     setIsDetailsOpen(false);
-    setIsSubmissionOpen(false);
     setActiveTradition(null);
-    setSubmissionImage(null);
-    setSubmissionText('');
-    setSubmissionError('');
+    setPhoto(null);
+    setNote('');
+    setLogError('');
   };
 
-  const handleSubmitSubmission = async (e) => {
+  const handleLog = async (e) => {
     e.preventDefault();
-    if (!activeTradition) return;
-    if (!canCreateSubmission) {
-      setSubmissionError('You can only submit again after your previous submission is denied.');
-      return;
-    }
-    if (!submissionImage) {
-      setSubmissionError('Please upload an image.');
-      return;
-    }
-    if (!submissionText.trim()) {
-      setSubmissionError('Please add a text submission.');
+    if (!photo) {
+      setLogError('Add a photo.');
       return;
     }
 
     setSubmitting(true);
-    setSubmissionError('');
+    setLogError('');
 
     try {
       const formData = new FormData();
-      formData.append('image_submission', submissionImage);
-      formData.append('text_submission', submissionText.trim());
+      formData.append('tradition_id', activeTradition.tradition_id);
+      formData.append('photo', photo);
+      formData.append('note', note);
 
-      const traditionId = activeTradition.tradition_id ?? activeTradition.id;
-      const response = await axios.post(
-        `${API_BASE_URL}/api/traditions/${traditionId}/submissions`,
-        formData,
-        { withCredentials: true },
-      );
+      const response = await axios.post(`${API_BASE_URL}/api/entries`, formData, { withCredentials: true });
 
-      setSubmissionStatus(response.data.submission || null);
-      setIsSubmissionOpen(false);
-      setSubmissionImage(null);
-      setSubmissionText('');
+      setEntries((prev) => [response.data.entry, ...prev]);
+      setPhoto(null);
+      setNote('');
     } catch (err) {
-      console.error('Error submitting tradition:', err);
-      if (err?.response?.data?.error) {
-        setSubmissionError(err.response.data.error);
-      } else if (err?.message) {
-        setSubmissionError(`Failed to submit tradition: ${err.message}`);
-      } else {
-        setSubmissionError('Failed to submit tradition.');
-      }
+      console.error('Error logging tradition:', err);
+      setLogError(err?.response?.data?.error || 'Could not log it. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -284,20 +247,6 @@ function Home() {
             <option value="misc">misc</option>
           </select>
           </details>
-          
-          <select
-            name="sortBySelect"
-            value={sortBy}
-            onChange={(e) => {
-                const val = e.target.value;
-                setSortBy(val);
-            }}
-          >
-              <option value="azAsc">Alphabetical ascending</option>
-              <option value="azDesc">Alphabetical descending</option>
-              <option value="createAsc">Creation date ascending</option>
-              <option value="createDesc">Creation date descending</option>
-          </select>
         </div>
       </section>
 
@@ -344,12 +293,9 @@ function Home() {
         )}
 
         {traditions.map((item, index) => {
-          const normalizedTags = Array.isArray(item.tags)
+          const displayTags = Array.isArray(item.tags)
             ? item.tags.map((t) => (t?.tag || t)).filter(Boolean)
             : [];
-          const displayTags = normalizedTags.length > 0
-            ? normalizedTags
-            : (item.category ? [item.category] : []);
 
           return (
           <article key={item.tradition_id ?? item.id ?? `t-${index}`} className="home-tradition-card">
@@ -406,11 +352,7 @@ function Home() {
                       const detailTags = (Array.isArray(activeTradition.tags) ? activeTradition.tags : [])
                         .map((t) => (t?.tag || t))
                         .filter(Boolean);
-                      const tagsToDisplay = detailTags.length > 0
-                        ? detailTags
-                        : (activeTradition.category ? [activeTradition.category] : []);
-
-                      return tagsToDisplay.map((tag, i) => (
+                      return detailTags.map((tag, i) => (
                         <TagBadge key={`${tag}-${i}`} tag={tag} />
                       ));
                     })()}
@@ -422,75 +364,40 @@ function Home() {
                 </div>
 
                 <div className="home-modal-right">
-                  <div className="home-modal-status">
-                    <h4>Submission Status</h4>
-                    {!submissionStatus && <p>No submission yet.</p>}
-                    {submissionStatus && (
-                      <div className="home-modal-status-card">
-                        <p><strong>Status:</strong> {submissionStatus.status}</p>
-                        <p><strong>Submitted:</strong> {formatDateTime(submissionStatus.submitted_at)}</p>
-                        {submissionStatus.admin_comment && (
-                          <p><strong>Admin Comment:</strong> {submissionStatus.admin_comment}</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="home-modal-actions">
-                    {canCreateSubmission && (
-                      <button
-                        type="button"
-                        className="complete-btn"
-                        onClick={() => {
-                          setIsSubmissionOpen(true);
-                          setSubmissionError('');
-                        }}
-                      >
-                        Make Submission
-                      </button>
-                    )}
-                  </div>
-
-                  {hasLockedSubmission && (
+                  {entry ? (
                     <div className="home-submitted-preview">
-                      <h4>Your Submitted Proof</h4>
-                      {submissionStatus.image_submission && (
-                        <img
-                          className="home-submitted-preview__image"
-                          src={resolveTraditionImage(submissionStatus.image_submission, imageCacheToken)}
-                          alt="Your submitted proof"
-                        />
-                      )}
-                      <p className="home-submitted-preview__text">
-                        {submissionStatus.text_submission || 'No text submission was provided.'}
-                      </p>
+                      <h4>Logged {new Date(entry.created_at).toLocaleDateString()}</h4>
+                      <img
+                        className="home-submitted-preview__image"
+                        src={resolveTraditionImage(entry.photo, imageCacheToken)}
+                        alt="Your photo"
+                      />
+                      {entry.note && <p className="home-submitted-preview__text">{entry.note}</p>}
                     </div>
-                  )}
-
-                  {isSubmissionOpen && canCreateSubmission && (
-                    <form className="home-submission-form" onSubmit={handleSubmitSubmission}>
-                      <label htmlFor="submission-image">Image Proof</label>
+                  ) : (
+                    <form className="home-submission-form" onSubmit={handleLog}>
+                      <label htmlFor="entry-photo">Photo</label>
                       <input
-                        id="submission-image"
+                        id="entry-photo"
                         type="file"
                         accept="image/*"
-                        onChange={(e) => setSubmissionImage(e.target.files?.[0] || null)}
+                        onChange={(e) => setPhoto(e.target.files?.[0] || null)}
                       />
 
-                      <label htmlFor="submission-text">Text Submission</label>
+                      <label htmlFor="entry-note">Note (optional)</label>
                       <textarea
-                        id="submission-text"
+                        id="entry-note"
                         rows={5}
-                        value={submissionText}
-                        onChange={(e) => setSubmissionText(e.target.value)}
-                        placeholder="Add your submission details here..."
+                        maxLength={500}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
                       />
 
-                      {submissionError && <p className="home-submission-error">{submissionError}</p>}
+                      {logError && <p className="home-submission-error">{logError}</p>}
 
                       <div className="home-submission-actions">
                         <button type="submit" className="complete-btn" disabled={submitting}>
-                          {submitting ? 'Submitting...' : 'Submit'}
+                          {submitting ? 'Logging...' : 'Log it'}
                         </button>
                       </div>
                     </form>

@@ -156,25 +156,6 @@
   overflow: hidden;
 }
 
-.profile-image-item__status {
-  margin: 0.25rem 0 0;
-  font-size: 0.75rem;
-  opacity: 0.9;
-  font-weight: 600;
-}
-
-.profile-image-item__status--pending {
-  color: #ffa726;
-}
-
-.profile-image-item__status--approved {
-  color: #4caf50;
-}
-
-.profile-image-item__status--denied {
-  color: #f44336;
-}
-
 .profile-image-item__date {
   margin: 0.25rem 0 0;
   font-size: 0.7rem;
@@ -292,31 +273,6 @@
   font-size: 0.95rem;
   color: #555;
   line-height: 1.5;
-}
-
-.profile-image-modal__meta .status-badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.status-badge--pending {
-  background: #fff3e0;
-  color: #f57c00;
-}
-
-.status-badge--approved {
-  background: #e8f5e9;
-  color: #2e7d32;
-}
-
-.status-badge--denied {
-  background: #ffebee;
-  color: #c62828;
 }
 
 @media (max-width: 800px) {

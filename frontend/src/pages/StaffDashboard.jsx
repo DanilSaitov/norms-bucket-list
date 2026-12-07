@@ -58,19 +58,13 @@ function StaffDashboard() {
       <div className="staff-dashboard">
         <section className="staff-dashboard__hero">
           <p className="staff-dashboard__eyebrow">Admin Dashboard</p>
-          <h1>Tradition review workspace</h1>
+          <h1>Admin workspace</h1>
           <p>
-            Review pending submissions, approve completed traditions, and keep the student queue moving.
+            Manage traditions, suggestions and feedback.
           </p>
         </section>
 
         <section className="staff-dashboard__cards">
-          <Link to="/pending" className="staff-card staff-card--primary">
-            <span className="staff-card__label">Review queue</span>
-            <strong>Pending Traditions</strong>
-            <span>Open the tradition review board and process student submissions.</span>
-          </Link>
-
           <Link to="/admin/suggestions" className="staff-card">
             <span className="staff-card__label">Content moderation</span>
             <strong>Tradition Suggestions</strong>
@@ -80,7 +74,7 @@ function StaffDashboard() {
           <Link to="/admin/manage-traditions" className="staff-card">
             <span className="staff-card__label">Content management</span>
             <strong>Manage Traditions</strong>
-            <span>Edit, add, or permanently delete traditions.</span>
+            <span>Add, edit, retire or restore traditions.</span>
           </Link>
 
           <Link to="/admin/feedback" className="staff-card">

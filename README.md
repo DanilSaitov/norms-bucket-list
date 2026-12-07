@@ -50,11 +50,12 @@ UNC Charlotte campus traditions tracker for students.
    - Create a database named `norms_bucketlist` (or match your DATABASE_URL)
    - Verify the server is running on port 5432 
 
-4. **Run database migrations:**
+4. **Create the tables and seed them:**
    ```bash
-   npm run db:migrate
+   npx prisma migrate deploy
+   npx prisma db seed
    ```
-   This creates all database tables (users, etc.) based on the Prisma schema
+   The first applies the baseline migration; the second adds the admin account (`admin@charlotte.edu` / `admin123`, local only) and the 18 traditions.
 
 5. **Run tests:**
    ```bash

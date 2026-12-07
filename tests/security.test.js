@@ -99,8 +99,8 @@ describe('uniqueness', () => {
 
 describe('sessions follow the account', () => {
   test('a deleted account loses its session', async () => {
-    const agent = await loginAs('staff');
-    await prisma.user.delete({ where: { username: 'staff' } });
+    const agent = await loginAs('student');
+    await prisma.user.delete({ where: { username: 'student' } });
 
     const res = await agent.get('/api/auth/me');
     expect(res.status).toBe(401);

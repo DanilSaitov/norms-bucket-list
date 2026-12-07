@@ -74,7 +74,6 @@ function DashboardShell({ user, onLogout, children }) {
             {user?.role === 'admin' ? (
               <>
                 <Link to={dashboardPath} className="home-nav-link" onClick={handleNavAction}>Dashboard</Link>
-                <Link to="/pending" className="home-nav-link" onClick={handleNavAction}>Pending Traditions</Link>
                 <Link to="/admin/manage-traditions" className="home-nav-link" onClick={handleNavAction}>Manage Traditions</Link>
                 <Link to="/admin/suggestions" className="home-nav-link" onClick={handleNavAction}>Manage Suggestions</Link>
                 <Link to="/admin/feedback" className="home-nav-link">Feedback Inbox</Link>
@@ -82,7 +81,6 @@ function DashboardShell({ user, onLogout, children }) {
             ) : (
               <>
                 <Link to="/completed" className="home-nav-link" onClick={handleNavAction}>Completed Traditions</Link>
-                <Link to="/pending" className="home-nav-link" onClick={handleNavAction}>Pending Traditions</Link>
                 <Link to="/suggest" className="home-nav-link" onClick={handleNavAction}>Suggest Tradition</Link>
                 <Link to="/feedback" className="home-nav-link" onClick={handleNavAction}>Feedback</Link>
               </>

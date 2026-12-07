@@ -9,7 +9,7 @@ async function resetDb() {
     throw new Error(`Refusing to empty ${database}: not a test database`);
   }
   await prisma.$executeRawUnsafe(
-    'TRUNCATE users, traditions, tags, tradition_submissions, tradition_suggestions, feedback, notifications RESTART IDENTITY CASCADE'
+    'TRUNCATE users, traditions, tags, entries, tradition_suggestions, feedback RESTART IDENTITY CASCADE'
   );
 }
 

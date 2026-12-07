@@ -37,11 +37,11 @@ function CompletedTraditions() {
       }
       setUser(authUser);
 
-      const completedResponse = await axios.get(`${API}/traditions/submissions/me/completed`, {
+      const completedResponse = await axios.get(`${API}/entries`, {
         withCredentials: true,
       });
 
-      setCompletedTraditions(Array.isArray(completedResponse.data.submissions) ? completedResponse.data.submissions : []);
+      setCompletedTraditions(completedResponse.data.entries);
       setLoading(false);
     } catch (err) {
       console.error('Not authenticated:', err);
@@ -76,8 +76,8 @@ function CompletedTraditions() {
           <p className="completed-page__empty">You haven’t completed any traditions yet.</p>
         ) : (
           <div className="completed-page__list">
-            {completedTraditions.map((item, index) => (
-              <article key={item.submission_id ?? item.tradition?.tradition_id ?? index} className="completed-page__card">
+            {completedTraditions.map((item) => (
+              <article key={item.entry_id} className="completed-page__card">
                 {item.tradition?.image && (
                   <div className="completed-page__card-media">
                     <img src={resolveTraditionImage(item.tradition.image)} alt={item.tradition.title || 'Tradition'} />
@@ -85,10 +85,7 @@ function CompletedTraditions() {
                 )}
                 <div className="completed-page__card-body">
                   <h3>{item.tradition?.title || 'Untitled Tradition'}</h3>
-                  {item.tradition?.description && <p>{item.tradition.description}</p>}
-                  <p><strong>Submitted:</strong> {formatDateTime(item.submitted_at)}</p>
-                  <p><strong>Status:</strong> {item.status}</p>
-                  {item.admin_comment && <p><strong>Staff comment:</strong> {item.admin_comment}</p>}
+                  <p><strong>Logged:</strong> {formatDateTime(item.created_at)}</p>
                 </div>
               </article>
             ))}

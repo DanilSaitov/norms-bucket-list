@@ -48,7 +48,7 @@ async function signup(req, res) {
     }
   });
 
-  res.cookie('auth_token', signToken(newUser.user_id), getAuthCookieOptions());
+  res.cookie('auth_token', signToken(newUser.user_id, newUser.session_version), getAuthCookieOptions());
 
   res.status(201).json({
     message: 'Account created successfully',
@@ -81,7 +81,7 @@ async function login(req, res) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
-  res.cookie('auth_token', signToken(user.user_id), getAuthCookieOptions());
+  res.cookie('auth_token', signToken(user.user_id, user.session_version), getAuthCookieOptions());
 
   res.json({
     message: 'Login successful',
@@ -171,11 +171,13 @@ async function changePassword(req, res) {
   }
 
   const hashed = await bcrypt.hash(new_password, 10);
-  await prisma.user.update({
+  const { session_version } = await prisma.user.update({
     where: { user_id: req.userId },
-    data: { password: hashed },
+    data: { password: hashed, session_version: { increment: 1 } },
+    select: { session_version: true },
   });
 
+  res.cookie('auth_token', signToken(req.userId, session_version), getAuthCookieOptions());
   res.json({ message: 'Password updated successfully' });
 }
 

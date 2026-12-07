@@ -3,7 +3,7 @@ const prisma = require('../config/database');
 async function submitTraditionSuggestion(req, res) {
   const { title, description } = req.body;
 
-  const suggestion = await prisma.tradition_Suggestions.create({
+  const suggestion = await prisma.suggestion.create({
     data: {
       user_id: req.userId,
       title,
@@ -23,7 +23,7 @@ async function getTraditionSuggestions(req, res) {
     whereClause.status = status;
   }
 
-  const suggestions = await prisma.tradition_Suggestions.findMany({
+  const suggestions = await prisma.suggestion.findMany({
     where: whereClause,
     include: {
       user: {
@@ -49,7 +49,7 @@ async function reviewTraditionSuggestion(req, res) {
     return res.status(400).json({ error: 'Action must be "approve" or "deny"' });
   }
 
-  const suggestion = await prisma.tradition_Suggestions.findUnique({
+  const suggestion = await prisma.suggestion.findUnique({
     where: { suggestion_id: suggestionId },
   });
 
@@ -61,7 +61,7 @@ async function reviewTraditionSuggestion(req, res) {
     return res.status(400).json({ error: 'Suggestion has already been reviewed' });
   }
 
-  const updatedSuggestion = await prisma.tradition_Suggestions.update({
+  const updatedSuggestion = await prisma.suggestion.update({
     where: { suggestion_id: suggestionId },
     data: {
       status: action === 'approve' ? 'approved' : 'denied',

@@ -38,12 +38,17 @@ const fileFilter = (_req, file, cb) => {
   return cb(null, true);
 };
 
-const uploadSubmissionImage = multer({
+const uploadEntryPhoto = multer({
   storage,
   fileFilter,
+  // The form is tradition_id, note and one photo; anything bigger is refused before it is buffered.
   limits: {
     fileSize: 10 * 1024 * 1024,
+    files: 1,
+    fields: 5,
+    fieldSize: 2 * 1024,
+    parts: 6,
   },
 });
 
-module.exports = uploadSubmissionImage;
+module.exports = uploadEntryPhoto;

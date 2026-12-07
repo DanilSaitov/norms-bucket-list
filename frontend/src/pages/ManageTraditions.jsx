@@ -67,12 +67,12 @@ function ManageTraditions() {
 
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [togglingActive, setTogglingActive] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
   const loadTraditions = useCallback(async () => {
     try {
-      const response = await axios.get(`${API}/traditions?search=${encodeURIComponent(searchTerm)}`, {
+      const response = await axios.get(`${API}/traditions/all`, {
         withCredentials: true,
       });
       setTraditions(normalizeTraditions(response.data));
@@ -81,7 +81,10 @@ function ManageTraditions() {
       setTraditions([]);
       setMessage({ type: 'error', text: 'Failed to load traditions.' });
     }
-  }, [searchTerm]);
+  }, []);
+
+  const query = searchTerm.trim().toLowerCase();
+  const shownTraditions = traditions.filter((tradition) => `${tradition.title} ${tradition.description}`.toLowerCase().includes(query));
 
   const loadTagOptions = useCallback(async () => {
     const response = await axios.get(`${API}/traditions/tags`, {
@@ -256,31 +259,31 @@ function ManageTraditions() {
     }
   };
 
-  const handleDeleteTradition = async () => {
+  const handleToggleActive = async () => {
     if (!selectedTradition) return;
 
-    const confirmed = window.confirm(`Permanently delete "${selectedTradition.title}"? This cannot be undone.`);
-    if (!confirmed) return;
-
-    setDeleting(true);
+    const isActive = !selectedTradition.is_active;
+    setTogglingActive(true);
     setMessage({ type: '', text: '' });
 
     try {
-      await axios.delete(`${API}/traditions/${selectedTradition.tradition_id}`, {
-        withCredentials: true,
-      });
+      await axios.patch(
+        `${API}/traditions/${selectedTradition.tradition_id}`,
+        { is_active: isActive },
+        { withCredentials: true },
+      );
 
       await loadTraditions();
       closeEditModal();
-      setMessage({ type: 'success', text: 'Tradition deleted successfully.' });
+      setMessage({ type: 'success', text: isActive ? 'Restored.' : 'Retired.' });
     } catch (error) {
-      console.error('Error deleting tradition:', error);
+      console.error('Error changing tradition status:', error);
       setMessage({
         type: 'error',
-        text: error.response?.data?.error || 'Failed to delete tradition.',
+        text: error.response?.data?.error || 'Failed to update tradition.',
       });
     } finally {
-      setDeleting(false);
+      setTogglingActive(false);
     }
   };
 
@@ -370,7 +373,7 @@ function ManageTraditions() {
       )}
 
       <section className="manage-traditions-grid">
-        {searchTerm && traditions.length === 0 && (
+        {searchTerm && shownTraditions.length === 0 && (
           <p className="manage-empty">"{searchTerm}" not found.</p>
         )}
 
@@ -378,7 +381,7 @@ function ManageTraditions() {
           <p className="manage-empty">No traditions available yet.</p>
         )}
 
-        {traditions.map((tradition) => {
+        {shownTraditions.map((tradition) => {
           const normalizedTags = Array.isArray(tradition.tags)
             ? tradition.tags.map((tag) => tag?.tag || tag).filter(Boolean)
             : [];
@@ -393,7 +396,7 @@ function ManageTraditions() {
                 />
               </div>
               <div className="manage-card__body">
-                <h3>{tradition.title}</h3>
+                <h3>{tradition.title}{!tradition.is_active && ' (retired)'}</h3>
                 {previewDescription && <p>{previewDescription}</p>}
                 {normalizedTags.length > 0 && (
                   <div className="manage-tags-row">
@@ -467,10 +470,10 @@ function ManageTraditions() {
               <button
                 type="button"
                 className="manage-delete-btn"
-                onClick={handleDeleteTradition}
-                disabled={deleting}
+                onClick={handleToggleActive}
+                disabled={togglingActive}
               >
-                {deleting ? 'Deleting...' : 'Delete Tradition'}
+                {selectedTradition.is_active ? 'Retire' : 'Restore'}
               </button>
               <button type="button" className="manage-cancel-btn" onClick={closeEditModal}>Cancel</button>
               <button type="button" className="manage-save-btn" onClick={handleSaveChanges} disabled={saving}>

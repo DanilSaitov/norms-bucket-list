@@ -139,8 +139,8 @@ const Landing = () => {
 
           <article className="about-text-block" data-reveal-index="3">
             <span className="about-icon" aria-hidden="true">🔔</span>
-            <h3>Get Status Updates</h3>
-            <p>View approval or rejection updates and know exactly where every submission stands.</p>
+            <h3>No Waiting</h3>
+            <p>Log a tradition with a photo and it counts. Nobody has to sign off.</p>
           </article>
 
           <article className="about-text-block" data-reveal-index="4">
