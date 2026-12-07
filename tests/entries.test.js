@@ -1,8 +1,8 @@
 const fs = require('fs');
-const path = require('path');
 const request = require('supertest');
 const app = require('../src/app');
 const prisma = require('../src/config/database');
+const { photoPath, PHOTOS_DIR } = require('../src/photos');
 const { resetDb, loginAs } = require('./helpers');
 
 // A 1x1 PNG.
@@ -10,9 +10,7 @@ const image = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 );
-const uploadDir = path.join(__dirname, '..', 'uploads', 'submissions');
-// Rejected uploads are still written to disk, so cleanup goes by file name, not by response.
-const testFile = /-norm-test-photo\.png$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 let student;
 let other;
@@ -20,6 +18,10 @@ let traditionId;
 let retiredId;
 let raceId;
 let spareId;
+
+function photoFiles(name) {
+  return [photoPath(name), photoPath(name, 'thumb')].filter((file) => fs.existsSync(file));
+}
 
 function attachPhoto(req) {
   return req.attach('photo', image, { filename: 'norm-test-photo.png', contentType: 'image/png' });
@@ -56,12 +58,7 @@ beforeAll(async () => {
   spareId = await createTradition('Ride the light rail');
 });
 
-afterAll(async () => {
-  for (const file of fs.readdirSync(uploadDir)) {
-    if (testFile.test(file)) fs.unlinkSync(path.join(uploadDir, file));
-  }
-  await prisma.$disconnect();
-});
+afterAll(() => prisma.$disconnect());
 
 describe('logging', () => {
   test('without a photo returns 400', async () => {
@@ -114,17 +111,20 @@ describe('logging', () => {
       note: 'Did it.',
       tradition: { title: 'Touch the Norm statue', image: '/uploads/traditions/x.jpg' },
     });
-    expect(res.body.entry.photo).toMatch(/^\/uploads\/submissions\//);
+    expect(res.body.entry.photo).toMatch(UUID);
+    expect(photoFiles(res.body.entry.photo)).toHaveLength(2);
 
     const list = await student.get('/api/entries');
     expect(list.status).toBe(200);
     expect(list.body.entries.map((e) => e.entry_id)).toEqual([res.body.entry.entry_id]);
   });
 
-  test('a second entry for the same tradition returns 409', async () => {
+  test('a second entry for the same tradition returns 409 and leaves no files', async () => {
+    const before = fs.readdirSync(PHOTOS_DIR).length;
     const res = await log(student, traditionId);
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('Already logged.');
+    expect(fs.readdirSync(PHOTOS_DIR)).toHaveLength(before);
   });
 
   test('user_id and entry_id in the form are ignored', async () => {
@@ -162,11 +162,16 @@ describe('editing and removing', () => {
     expect(cleared.body.entry.note).toBeNull();
   });
 
-  test('the photo can be replaced', async () => {
+  test('the photo can be replaced, and the old files are removed', async () => {
+    expect(photoFiles(entry.photo)).toHaveLength(2);
+
     const res = await attachPhoto(student.patch(`/api/entries/${entry.entry_id}`));
     expect(res.status).toBe(200);
-    expect(res.body.entry.photo).toMatch(/^\/uploads\/submissions\//);
+    expect(res.body.entry.photo).toMatch(UUID);
     expect(res.body.entry.photo).not.toBe(entry.photo);
+    expect(photoFiles(entry.photo)).toEqual([]);
+    expect(photoFiles(res.body.entry.photo)).toHaveLength(2);
+    entry = res.body.entry;
   });
 
   test('a PATCH with nothing returns 400', async () => {
@@ -187,16 +192,21 @@ describe('editing and removing', () => {
     expect(await prisma.entry.findUnique({ where: { entry_id: entry.entry_id } })).toEqual(before);
   });
 
-  test("another student's list does not contain it", async () => {
+  test("another student's list contains none of this student's entries or photos", async () => {
     await log(other, traditionId).expect(201);
     const res = await other.get('/api/entries');
     expect(res.body.entries).toHaveLength(1);
     expect(res.body.entries[0].entry_id).not.toBe(entry.entry_id);
+
+    const mine = (await student.get('/api/entries')).body.entries.map((e) => e.photo);
+    expect(mine).toContain(entry.photo);
+    expect(mine).not.toContain(res.body.entries[0].photo);
   });
 
-  test('DELETE returns 204, and the tradition can be logged again', async () => {
+  test('DELETE returns 204, removes the files, and the tradition can be logged again', async () => {
     const res = await student.delete(`/api/entries/${entry.entry_id}`);
     expect(res.status).toBe(204);
+    expect(photoFiles(entry.photo)).toEqual([]);
 
     const list = await student.get('/api/entries');
     expect(list.body.entries.map((e) => e.tradition_id)).not.toContain(traditionId);

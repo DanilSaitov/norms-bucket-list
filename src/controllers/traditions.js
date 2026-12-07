@@ -2,6 +2,7 @@
 
 const prisma = require('../config/database');
 const { TagName } = require('@prisma/client');
+const { savePhoto } = require('../photos');
 
 const VALID_TAGS = new Set(Object.values(TagName));
 const withTags = { tags: { select: { tag: true } } };
@@ -115,12 +116,13 @@ async function updateTradition(req, res) {
   return res.json({ tradition: updated });
 }
 
-function uploadTraditionImage(req, res) {
+async function uploadTraditionImage(req, res) {
   if (!req.file) {
     return res.status(400).json({ error: 'Image file is required' });
   }
 
-  return res.status(201).json({ image: `/uploads/traditions/${req.file.filename}` });
+  const name = await savePhoto(req.file.buffer, { maxSize: 1600, banner: true });
+  return res.status(201).json({ image: `/uploads/traditions/${name}.webp` });
 }
 
 module.exports = {

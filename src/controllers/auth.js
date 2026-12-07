@@ -3,6 +3,20 @@
 const bcrypt = require('bcrypt');
 const prisma = require('../config/database');
 const { signToken } = require('../middleware/auth');
+const { savePhoto, deletePhoto } = require('../photos');
+
+const AVATAR_SIZE = 512;
+
+const userFields = {
+  user_id: true,
+  username: true,
+  first_name: true,
+  last_name: true,
+  email: true,
+  role: true,
+  graduation_year: true,
+  avatar: true,
+};
 
 function getAuthCookieOptions() {
   const isProduction = process.env.NODE_ENV === 'production';
@@ -109,16 +123,7 @@ function logout(req, res) {
 async function getCurrentUser(req, res) {
   const user = await prisma.user.findUnique({
     where: { user_id: req.userId },
-    select: {
-      user_id: true,
-      username: true,
-      first_name: true,
-      last_name: true,
-      email: true,
-      role: true,
-      graduation_year: true,
-      profile_image_url: true
-    }
+    select: userFields,
   });
 
   res.json({ user });
@@ -142,19 +147,47 @@ async function updateProfile(req, res) {
   const user = await prisma.user.update({
     where: { user_id: userId },
     data: req.body,
-    select: {
-      user_id: true,
-      username: true,
-      first_name: true,
-      last_name: true,
-      email: true,
-      role: true,
-      graduation_year: true,
-      profile_image_url: true,
-    },
+    select: userFields,
   });
 
   res.json({ message: 'Profile updated', user });
+}
+
+async function setAvatar(req, res) {
+  if (!req.file) {
+    return res.status(400).json({ error: 'Photo is required' });
+  }
+
+  const avatar = await savePhoto(req.file.buffer, { maxSize: AVATAR_SIZE });
+  return changeAvatar(req, res, avatar);
+}
+
+function removeAvatar(req, res) {
+  return changeAvatar(req, res, null);
+}
+
+// Writes only if the avatar is still the one read here: of two racing changes, the loser gets P2025,
+// removes the files it wrote and is asked to retry, so no pair is left without a row.
+async function changeAvatar(req, res, avatar) {
+  const { avatar: old } = await prisma.user.findUnique({ where: { user_id: req.userId }, select: { avatar: true } });
+
+  let user;
+  try {
+    user = await prisma.user.update({
+      where: { user_id: req.userId, avatar: old },
+      data: { avatar },
+      select: userFields,
+    });
+  } catch (err) {
+    if (avatar) await deletePhoto(avatar);
+    if (err.code === 'P2025') {
+      return res.status(409).json({ error: 'Try again.' });
+    }
+    throw err;
+  }
+
+  if (old) await deletePhoto(old);
+  return res.json({ user });
 }
 
 async function changePassword(req, res) {
@@ -187,5 +220,7 @@ module.exports = {
   logout,
   getCurrentUser,
   updateProfile,
+  setAvatar,
+  removeAvatar,
   changePassword,
 };

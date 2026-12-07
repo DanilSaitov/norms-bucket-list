@@ -5,8 +5,7 @@ import DashboardShell from '../components/DashboardShell';
 import './Profile.css';
 
 const API = 'http://localhost:3000/api';
-const BACKEND = API.replace('/api', '');
-const MAX_AVATAR_BYTES = 800 * 1024;
+const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 
 function Profile() {
   const [user, setUser] = useState(null);
@@ -25,6 +24,7 @@ function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [localAvatar, setLocalAvatar] = useState(null);
+  const [avatarFile, setAvatarFile] = useState(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
 
   const [profileMessage, setProfileMessage] = useState({ type: '', text: '' });
@@ -32,10 +32,7 @@ function Profile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  const resolveSubmissionImage = (src) => {
-    if (!src) return src;
-    return src.startsWith('/') ? `${BACKEND}${src}` : src;
-  };
+  const photoUrl = (name, size) => `${API}/photos/${name}${size ? `?size=${size}` : ''}`;
 
   const loadUser = useCallback(async () => {
     const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
@@ -46,6 +43,7 @@ function Profile() {
     setUsername(u.username || '');
     setGraduationYear(u.graduation_year != null ? String(u.graduation_year) : '');
     setLocalAvatar(null);
+    setAvatarFile(null);
     setRemoveAvatar(false);
     return u;
   }, []);
@@ -88,7 +86,7 @@ function Profile() {
 
   const avatarDisplaySrc = removeAvatar
     ? null
-    : localAvatar || user?.profile_image_url || null;
+    : localAvatar || (user?.avatar && photoUrl(user.avatar)) || null;
 
   const userInitial = (user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase();
 
@@ -100,12 +98,13 @@ function Profile() {
       return;
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      setProfileMessage({ type: 'error', text: `Image must be under ${MAX_AVATAR_BYTES / 1024}KB.` });
+      setProfileMessage({ type: 'error', text: 'Image must be 10 MB or less.' });
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       setLocalAvatar(typeof reader.result === 'string' ? reader.result : null);
+      setAvatarFile(file);
       setRemoveAvatar(false);
       setProfileMessage({ type: '', text: '' });
     };
@@ -114,6 +113,7 @@ function Profile() {
 
   const handleRemoveAvatar = () => {
     setLocalAvatar(null);
+    setAvatarFile(null);
     setRemoveAvatar(true);
     setProfileMessage({ type: '', text: '' });
   };
@@ -130,15 +130,20 @@ function Profile() {
         graduation_year: parseInt(graduationYear, 10),
       };
 
-      if (removeAvatar && !localAvatar) {
-        payload.profile_image_url = null;
-      } else if (localAvatar) {
-        payload.profile_image_url = localAvatar;
+      const { data } = await axios.patch(`${API}/auth/me`, payload, { withCredentials: true });
+      let saved = data.user;
+
+      if (avatarFile) {
+        const form = new FormData();
+        form.append('photo', avatarFile);
+        saved = (await axios.put(`${API}/auth/me/avatar`, form, { withCredentials: true })).data.user;
+      } else if (removeAvatar && user?.avatar) {
+        saved = (await axios.delete(`${API}/auth/me/avatar`, { withCredentials: true })).data.user;
       }
 
-      const { data } = await axios.patch(`${API}/auth/me`, payload, { withCredentials: true });
-      setUser(data.user);
+      setUser(saved);
       setLocalAvatar(null);
+      setAvatarFile(null);
       setRemoveAvatar(false);
       setProfileMessage({ type: 'success', text: data.message || 'Profile saved.' });
     } catch (err) {
@@ -218,12 +223,12 @@ function Profile() {
                 Upload image
                 <input type="file" accept="image/*" className="profile-file-input" onChange={handleAvatarFile} />
               </label>
-              {(user?.profile_image_url || localAvatar) && !removeAvatar && (
+              {(user?.avatar || localAvatar) && !removeAvatar && (
                 <button type="button" className="profile-btn profile-btn--ghost" onClick={handleRemoveAvatar}>
                   Remove photo
                 </button>
               )}
-              {removeAvatar && user?.profile_image_url && !localAvatar && (
+              {removeAvatar && user?.avatar && !localAvatar && (
                 <button
                   type="button"
                   className="profile-btn profile-btn--ghost"
@@ -236,7 +241,7 @@ function Profile() {
               )}
             </div>
           </div>
-          <p className="profile-hint">PNG or JPG, up to 800KB. Saved when you click &quot;Save profile&quot; below.</p>
+          <p className="profile-hint">JPEG, PNG, WebP or GIF, up to 10 MB. Saved when you click &quot;Save profile&quot; below.</p>
         </section>
 
         <form className="profile-card" onSubmit={handleSaveProfile}>
@@ -334,7 +339,7 @@ function Profile() {
                   }}
                 >
                   <img
-                    src={resolveSubmissionImage(submission.photo)}
+                    src={photoUrl(submission.photo, 'thumb')}
                     alt={submission.tradition?.title || 'Submission image'}
                     className="profile-image-item__img"
                   />
@@ -414,7 +419,7 @@ function Profile() {
               </button>
               <div className="profile-image-modal__content">
                 <img
-                  src={resolveSubmissionImage(selectedSubmission.photo)}
+                  src={photoUrl(selectedSubmission.photo)}
                   alt={selectedSubmission.tradition?.title || 'Selected submission image'}
                   className="profile-image-modal__img"
                 />

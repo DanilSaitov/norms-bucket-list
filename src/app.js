@@ -4,7 +4,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const helmet = require('helmet');
-const path = require('path');
+const { BANNERS_DIR } = require('./photos');
 
 const app = express();
 
@@ -15,6 +15,7 @@ const traditionRoutes = require('./routes/traditions');
 const entryRoutes = require('./routes/entries');
 const suggestionRoutes = require('./routes/suggestions');
 const feedbackRoutes = require('./routes/feedback');
+const photoRoutes = require('./routes/photos');
 
 app.use(cors({
 	origin: (origin, callback) => {
@@ -28,22 +29,20 @@ app.use(cors({
   credentials: true // Allow cookies to be sent
 }));
 
-app.use(express.json({ limit: '4mb' }));
+app.use(express.json());
 
 app.use(cookieParser());
 
-// Serve uploaded files (including tradition images) without cache to avoid stale local assets.
-app.use('/uploads', express.static(path.join(__dirname, '../uploads'), {
-	etag: false,
-	lastModified: false,
+// Tradition banners are public. Students' photos are not here; they go through /api/photos.
+app.use('/uploads/traditions', express.static(BANNERS_DIR, {
 	setHeaders: (res) => {
-		res.setHeader('Cache-Control', 'no-store');
 		// The interface on another localhost port loads these images.
 		res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 	},
 }));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/photos', photoRoutes);
 app.use('/api/traditions', suggestionRoutes);
 app.use('/api/traditions', traditionRoutes);
 app.use('/api/entries', entryRoutes);

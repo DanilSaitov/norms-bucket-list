@@ -7,3 +7,5 @@ frontend/dist/
 dist/
 src/generated/prisma
 backups/
+uploads/photos/
+uploads/submissions/

@@ -141,34 +141,6 @@ test('the 11th wrong password for one email is refused, other emails are not', a
   expect(other.status).toBe(401);
 });
 
-describe('profile image', () => {
-  let agent;
-
-  beforeAll(async () => {
-    agent = await signedUpAgent('pic');
-  });
-
-  test.each([
-    ['an https URL', 'https://example.com/me.png'],
-    ['an object', { src: 'data:image/png;base64,AAAA' }],
-    ['an array', ['data:image/png;base64,AAAA']],
-  ])('rejects %s with 400', async (_, value) => {
-    const res = await agent.patch('/api/auth/me').send({ profile_image_url: value });
-    expect(res.status).toBe(400);
-  });
-
-  test('stores a data:image value and clears it with null', async () => {
-    const image = 'data:image/png;base64,iVBORw0KGgo=';
-    const saved = await agent.patch('/api/auth/me').send({ profile_image_url: image });
-    expect(saved.status).toBe(200);
-    expect(saved.body.user.profile_image_url).toBe(image);
-
-    const cleared = await agent.patch('/api/auth/me').send({ profile_image_url: null });
-    expect(cleared.status).toBe(200);
-    expect(cleared.body.user.profile_image_url).toBeNull();
-  });
-});
-
 describe('suggestions', () => {
   let agent;
 
@@ -211,12 +183,6 @@ describe('headers', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
     expect(res.headers['x-powered-by']).toBeUndefined();
-  });
-
-  test('uploaded images may be loaded cross-origin', async () => {
-    const res = await request(app).get('/uploads/traditions/clubFair.jpg');
-    expect(res.status).toBe(200);
-    expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin');
   });
 });
 

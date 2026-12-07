@@ -3,7 +3,7 @@ const { z } = require('zod');
 const { TagName } = require('@prisma/client');
 const router = express.Router();
 const traditionsController = require('../controllers/traditions');
-const uploadTraditionImage = require('../middleware/traditionImageUpload');
+const upload = require('../middleware/upload');
 const { authenticate, requireRole } = require('../middleware/auth');
 const idParam = require('../middleware/idParam');
 const validate = require('../middleware/validate');
@@ -19,7 +19,7 @@ const fields = {
     .min(1, 'Description must be 1–2000 characters')
     .max(2000, 'Description must be 1–2000 characters'),
   image: z.string({ error: 'Image is required' })
-    .regex(/^\/uploads\/traditions\/[\w.-]+$/, 'Image must be an uploaded tradition image'),
+    .regex(/^\/uploads\/traditions\/[\w-][\w.-]*$/, 'Image must be an uploaded tradition image'),
   tags: z.array(z.enum(TagName, { error: 'Unknown tag' }), { error: 'Tags must be a list' })
     .min(1, 'Choose at least one tag')
     .transform((tags) => [...new Set(tags)]),
@@ -38,6 +38,6 @@ router.get('/all', authenticate, requireRole('admin'), traditionsController.list
 router.get('/tags', traditionsController.getTraditionTags);
 router.post('/', authenticate, requireRole('admin'), validate(createSchema), traditionsController.createTradition);
 router.patch('/:traditionId', authenticate, requireRole('admin'), idParam('traditionId'), validate(updateSchema), traditionsController.updateTradition);
-router.post('/upload-image', authenticate, requireRole('admin'), uploadLimiter, uploadTraditionImage.single('image'), traditionsController.uploadTraditionImage);
+router.post('/upload-image', authenticate, requireRole('admin'), uploadLimiter, upload('image'), traditionsController.uploadTraditionImage);
 
 module.exports = router;

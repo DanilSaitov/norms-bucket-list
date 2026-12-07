@@ -44,8 +44,8 @@ function DashboardShell({ user, onLogout, children }) {
 
           <Link to="/profile" className="profile-button" onClick={handleNavAction}>
             <span className="profile-avatar">
-              {user?.profile_image_url ? (
-                <img src={user.profile_image_url} alt="" className="profile-avatar__img" />
+              {user?.avatar ? (
+                <img src={`http://localhost:3000/api/photos/${user.avatar}?size=thumb`} alt="" className="profile-avatar__img" />
               ) : (
                 userInitial
               )}

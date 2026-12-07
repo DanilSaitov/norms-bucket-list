@@ -369,7 +369,7 @@ function Home() {
                       <h4>Logged {new Date(entry.created_at).toLocaleDateString()}</h4>
                       <img
                         className="home-submitted-preview__image"
-                        src={resolveTraditionImage(entry.photo, imageCacheToken)}
+                        src={`${API_BASE_URL}/api/photos/${entry.photo}`}
                         alt="Your photo"
                       />
                       {entry.note && <p className="home-submitted-preview__text">{entry.note}</p>}

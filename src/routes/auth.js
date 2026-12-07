@@ -4,7 +4,8 @@ const router = express.Router();
 const authController = require('../controllers/auth');
 const { authenticate } = require('../middleware/auth');
 const validate = require('../middleware/validate');
-const { loginLimiter, signupLimiter } = require('../middleware/rateLimits');
+const upload = require('../middleware/upload');
+const { loginLimiter, signupLimiter, uploadLimiter } = require('../middleware/rateLimits');
 
 const username = z.string({ error: 'Username is required' })
   .trim()
@@ -54,11 +55,6 @@ const profileSchema = z.object({
   first_name: firstName.optional(),
   last_name: lastName.optional(),
   graduation_year: graduationYear.optional(),
-  profile_image_url: z.string({ error: 'Profile image must be an image' })
-    .startsWith('data:image/', 'Profile image must be an image')
-    .max(2_000_000, 'Profile image data is too large')
-    .nullable()
-    .optional(),
 }).refine((body) => Object.keys(body).length > 0, 'No changes provided');
 
 const passwordSchema = z.object({
@@ -71,6 +67,8 @@ router.post('/login', validate(loginSchema), loginLimiter, authController.login)
 router.post('/logout', authController.logout);
 router.get('/me', authenticate, authController.getCurrentUser);
 router.patch('/me', authenticate, validate(profileSchema), authController.updateProfile);
+router.put('/me/avatar', authenticate, uploadLimiter, upload('photo'), authController.setAvatar);
+router.delete('/me/avatar', authenticate, authController.removeAvatar);
 router.patch('/password', authenticate, validate(passwordSchema), authController.changePassword);
 
 module.exports = router;

@@ -7,6 +7,8 @@ UNC Charlotte campus traditions tracker for students.
 - `/src` - Node.js/Express backend
 - `/frontend` - React web app (Vite)
 - `/tests` - Jest integration tests
+- `/uploads/traditions` - tradition banners, served publicly at `/uploads/traditions/...`
+- `/uploads/photos` - students' entry photos and avatars (gitignored), served only to their owner through `GET /api/photos/:name`
 - `/.github` - Project documentation
 
 ## Tech Stack
@@ -15,6 +17,7 @@ UNC Charlotte campus traditions tracker for students.
 - Node.js + Express.js
 - PostgreSQL database
 - Prisma ORM
+- sharp, which re-encodes every uploaded image as WebP without its metadata
 - Jest for testing
 - dotenv for environment variables
 
@@ -55,7 +58,7 @@ UNC Charlotte campus traditions tracker for students.
    npx prisma migrate deploy
    npx prisma db seed
    ```
-   The first applies the baseline migration; the second adds the admin account (`admin@charlotte.edu` / `admin123`, local only) and the 18 traditions.
+   The first applies the migrations; the second adds the admin account (`admin@charlotte.edu` / `admin123`, local only) and the 18 traditions.
 
 5. **Run tests:**
    ```bash

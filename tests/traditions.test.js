@@ -81,6 +81,7 @@ describe('admin', () => {
     ['tags as a comma-separated string', { tags: 'sports,oncampus' }],
     ['an image outside /uploads/traditions/', { image: 'https://example.com/wall.jpg' }],
     ['an image path that climbs out of the folder', { image: '/uploads/traditions/../submissions/x.png' }],
+    ['an image path that is the parent folder', { image: '/uploads/traditions/..' }],
     ['a title over 120 characters', { title: 'x'.repeat(121) }],
   ])('create with %s returns 400', async (_, override) => {
     const res = await admin.post('/api/traditions').send({ ...newTradition, ...override });
