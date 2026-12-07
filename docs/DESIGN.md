@@ -44,6 +44,15 @@ Duolingo and Finch (visuals), Nike Run Club (storefront feel), Apple Fitness (ne
 
 Maps and calendar or events. Do not design around them.
 
+## What Danil rejects in the old interface
+
+From Danil's look at it on a phone-sized screen, 2026-12-07. The new screens are checked against this list.
+
+- The landing page is not properly sized for a phone.
+- On login, the email and password boxes are so narrow that what you type cannot be seen. (Confirmed at 375 px: the card's 60% width and 70 px side padding leave inputs about 60 px wide.)
+- The signed-in home page is clunky. It should feel like a mobile app: a bar of icons at the bottom, replacing the top bar with the menu button, avatar and logo.
+- White tradition cards on a white page look bad. Cards need to stand apart from the background.
+
 ## Screens the design must cover
 
 Traditions list (home), tradition detail, log flow (camera-first, minimal taps), completion moment, profile with progress, and a short token set (colours, type scale, spacing, radii).
