@@ -74,14 +74,16 @@ Built to the design direction: photo-led cards, bottom tab bar, one quiet progre
 
 | # | Task | Resolves | Done when |
 |---|---|---|---|
-| 2.1 | **Foundations.** One API client with the server address from configuration. One session provider and route guard. The shell owns logout. Old pages lose their private copies. A catch-all route for unknown addresses (old `/staff` and `/help` bookmarks currently show a blank page). | Q1, Q2, C1 | No `localhost` in `frontend/src`; logout works from every page |
-| 2.2 | **Design tokens and shell.** Colours, type scale, spacing and radii as CSS variables. Bottom tab bar on phones. One accessible sheet/dialog. New login and sign-up screens. **Design checkpoint: Danil reviews this before more screens are built.** | A1, Q6 | Danil approves the look on a phone-sized screen |
-| 2.3 | **Traditions list.** Photo cards with a done / not-done state, search, tag chips, "x of 18" in the header. | A2, R5 | Usable one-handed at 375 px; filter works by touch and keyboard |
+| 2.1 | **Foundations.** One API client using relative addresses, with a development proxy to the API. One session provider and route guard. The shell owns logout. Old pages lose their private copies. A catch-all route for unknown addresses (old `/staff` and `/help` bookmarks currently show a blank page). | Q1, Q2, C1 | No `localhost` in `frontend/src`; logout works from every page |
+| 2.2 | **Design tokens and first screens.** Colours, type scale, spacing and radii as CSS variables. Bottom tab bar on phones. One accessible sheet/dialog. New landing page (with a compressed hero), login, sign-up, and the home screen's photo-led cards with a done / not-done state. **Design checkpoint: Danil reviews this before more screens are built.** | A1, Q6, R2 | Danil approves the look on a phone-sized screen; landing loads under 500 KB |
+| 2.3 | **Traditions list.** Search, tag chips, "x of 18" in the header. | A2, R5 | Usable one-handed at 375 px; filter works by touch and keyboard |
 | 2.4 | **Tradition detail and logging.** Detail screen; camera-first log flow in as few taps as possible; the completion moment (drawn check mark, count-up, "Tradition 7 of 18."). Edit and remove an entry. | C8 | Log, edit and remove all work on a phone-sized screen |
 | 2.5 | **Profile.** Grid of the student's own photos, quiet stats, edit details, avatar, change password. | | Replaces Profile, Completed and Pending pages |
 | 2.6 | **Feedback and suggestions.** One short screen for each, reached from the profile. | | Both send and confirm |
 | 2.7 | **Admin.** Add, edit and retire traditions, including the seasonal flag. One inbox for feedback and suggestions; "turn into tradition" pre-fills the form. | C7 | Admin can retire and restore a tradition; a student cannot reach any admin screen or endpoint |
-| 2.8 | **Landing and clean-up.** New landing page with a compressed hero. Delete remaining old pages, CSS, jQuery and template files. Lint clean. | R2, Q7, Q8 | Landing loads under 500 KB; lint passes; no unused files |
+| 2.8 | **Clean-up.** Delete remaining old pages, CSS, jQuery and template files. Lint clean. | Q7, Q8 | Lint passes; no unused files |
+
+Changed on 2026-12-07 with Danil's agreement: the landing page (from 2.8) and the home cards (from 2.3) moved into 2.2, because the things he dislikes about the old interface are there (see `DESIGN.md`) and the checkpoint should show them.
 
 Accessibility findings A3 and A4 are closed screen by screen: each screen task checks headings, labels, announced messages, and status that does not rely on colour alone.
 
