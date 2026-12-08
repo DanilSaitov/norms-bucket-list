@@ -1,110 +1,42 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { photoUrl } from '../api';
+import { NavLink } from 'react-router-dom';
 import { useSession } from '../session';
-import charlotteLogoWhite from '../assets/homepage/charlotteLogoWhite.png';
-import '../pages/Home.css';
+import { ChecklistIcon, CompletedIcon, HomeIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
+import './DashboardShell.css';
+
+const studentTabs = [
+  { to: '/home', label: 'Traditions', icon: <ChecklistIcon /> },
+  { to: '/completed', label: 'Completed', icon: <CompletedIcon /> },
+  { to: '/suggest', label: 'Suggest', icon: <IdeaIcon /> },
+  { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
+];
+
+const adminTabs = [
+  { to: '/admin', label: 'Home', icon: <HomeIcon /> },
+  { to: '/admin/manage-traditions', label: 'Traditions', icon: <ChecklistIcon /> },
+  { to: '/admin/suggestions', label: 'Suggestions', icon: <IdeaIcon /> },
+  { to: '/admin/feedback', label: 'Feedback', icon: <MessageIcon /> },
+  { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
+];
 
 function DashboardShell({ children }) {
-  const { user, logout } = useSession();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const dashboardPath = user?.role === 'admin' ? '/admin' : '/home';
-  const classYear = user?.role === 'student'
-    ? (user?.graduation_year ? `Class of ${user.graduation_year}` : 'Class Year N/A')
-    : (user?.role ? `${user.role[0].toUpperCase()}${user.role.slice(1)} account` : 'Account');
-  const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'User';
-  const userInitial = (user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase();
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 900) {
-        setIsMenuOpen(false);
-      }
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const handleNavAction = () => {
-    if (window.innerWidth <= 900) {
-      setIsMenuOpen(false);
-    }
-  };
+  const { user } = useSession();
+  const tabs = user.role === 'admin' ? adminTabs : studentTabs;
 
   return (
-    <div className="home-shell">
-      <aside className={`home-sidebar ${isMenuOpen ? 'is-open' : ''}`}>
-        <div className="home-sidebar-header">
-          <Link to={dashboardPath} className="home-logo-link" onClick={handleNavAction} aria-label="Go to dashboard">
-            <img
-              src={charlotteLogoWhite}
-              alt="UNC Charlotte logo"
-              className="home-sidebar-logo"
-            />
-          </Link>
-
-          <Link to="/profile" className="profile-button" onClick={handleNavAction}>
-            <span className="profile-avatar">
-              {user?.avatar ? (
-                <img src={photoUrl(user.avatar, 'thumb')} alt="" className="profile-avatar__img" />
-              ) : (
-                userInitial
-              )}
-            </span>
-            <span className="profile-copy">
-              <span className="profile-name">{displayName}</span>
-              <span className="profile-year">{classYear}</span>
-            </span>
-          </Link>
-
-          <button
-            type="button"
-            className="home-menu-toggle"
-            aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={isMenuOpen}
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-          >
-            <span className="home-menu-toggle-bar" />
-            <span className="home-menu-toggle-bar" />
-            <span className="home-menu-toggle-bar" />
-          </button>
-        </div>
-
-        <div className="home-sidebar-menu">
-          <nav className="home-nav">
-            {user?.role === 'admin' ? (
-              <>
-                <Link to={dashboardPath} className="home-nav-link" onClick={handleNavAction}>Dashboard</Link>
-                <Link to="/admin/manage-traditions" className="home-nav-link" onClick={handleNavAction}>Manage Traditions</Link>
-                <Link to="/admin/suggestions" className="home-nav-link" onClick={handleNavAction}>Manage Suggestions</Link>
-                <Link to="/admin/feedback" className="home-nav-link">Feedback Inbox</Link>
-              </>
-            ) : (
-              <>
-                <Link to="/completed" className="home-nav-link" onClick={handleNavAction}>Completed Traditions</Link>
-                <Link to="/suggest" className="home-nav-link" onClick={handleNavAction}>Suggest Tradition</Link>
-                <Link to="/feedback" className="home-nav-link" onClick={handleNavAction}>Feedback</Link>
-              </>
-            )}
-          </nav>
-
-          <button
-            onClick={() => {
-              handleNavAction();
-              logout();
-            }}
-            className="logout-btn"
-            type="button"
-          >
-            Logout
-          </button>
-        </div>
-      </aside>
-
-      <main className="home-main">{children}</main>
-    </div>
+    <>
+      <header className="shell-bar">
+        <span className="shell-brand">Norm&apos;s Bucket List</span>
+        <nav className="shell-tabs" aria-label="Main">
+          {tabs.map((tab) => (
+            <NavLink key={tab.to} to={tab.to} end className="shell-tab">
+              {tab.icon}
+              <span>{tab.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="shell-main">{children}</main>
+    </>
   );
 }
 

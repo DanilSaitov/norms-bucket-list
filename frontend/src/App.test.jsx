@@ -1,5 +1,5 @@
-import { beforeEach, expect, test, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, test } from 'vitest';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import api from './api';
@@ -15,6 +15,23 @@ const student = {
   avatar: null,
 };
 const admin = { ...student, user_id: 2, username: 'admin', role: 'admin' };
+
+const pickaxe = {
+  tradition_id: 1,
+  title: 'Pass the Pickaxe',
+  description: 'Touch the pickaxe before a game.',
+  image: '/uploads/traditions/pickaxe.webp',
+  tags: [{ tag: 'oncampus' }],
+};
+const fountain = { ...pickaxe, tradition_id: 2, title: 'Fountain Dip', description: 'Jump in the fountain.' };
+const pickaxeEntry = {
+  entry_id: 7,
+  tradition_id: 1,
+  photo: 'a1b2.webp',
+  note: null,
+  created_at: '2026-10-01T12:00:00.000Z',
+  tradition: { title: pickaxe.title, image: pickaxe.image },
+};
 
 // The user whose cookie the fake server would accept, or null.
 let signedIn;
@@ -32,13 +49,16 @@ const defaultRoutes = {
   'get /feedback': () => [200, { feedback: [] }],
 };
 
-beforeEach(() => {
-  vi.stubGlobal('IntersectionObserver', class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  });
+// jsdom has no showModal; these do what the app relies on.
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};
 
+beforeEach(() => {
   signedIn = null;
   routes = { ...defaultRoutes };
   requests = [];
@@ -93,14 +113,118 @@ test.each(['/staff', '/help', '/admin/anything'])('%s ends on the landing page',
 });
 
 test.each([
-  ['/feedback', student],
-  ['/admin/feedback', admin],
-])('logout from %s ends the session', async (path, user) => {
+  ['student', student],
+  ['admin', admin],
+])('logout from Profile ends the session for an %s', async (_role, user) => {
   signedIn = user;
-  renderAt(path);
-  await userEvent.click(await screen.findByRole('button', { name: 'Logout' }));
+  renderAt('/profile');
+  await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
   await expectPath('/login');
   expect(requests).toContain('post /auth/logout');
+});
+
+test('a failed logout stays on Profile and says so', async () => {
+  signedIn = student;
+  routes['post /auth/logout'] = () => [500, { error: 'Server error' }];
+  renderAt('/profile');
+  await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe("Couldn't log out. Try again.");
+  expect(window.location.pathname).toBe('/profile');
+});
+
+test.each([
+  ['/home', student, ['Traditions', 'Completed', 'Suggest', 'Profile'], 'Traditions'],
+  ['/admin/feedback', admin, ['Home', 'Traditions', 'Suggestions', 'Feedback', 'Profile'], 'Feedback'],
+])('%s shows the tabs for its role with the current one marked', async (path, user, tabs, current) => {
+  signedIn = user;
+  renderAt(path);
+  const links = within(await screen.findByRole('navigation', { name: 'Main' })).getAllByRole('link');
+
+  expect(links.map((link) => link.textContent)).toEqual(tabs);
+  const marked = links.filter((link) => link.getAttribute('aria-current') === 'page');
+  expect(marked.map((link) => link.textContent)).toEqual([current]);
+});
+
+test('on Home a logged tradition says Done and an unlogged one does not', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
+  renderAt('/home');
+
+  const logged = await screen.findByRole('button', { name: /Pass the Pickaxe/ });
+  await waitFor(() => expect(within(logged).queryByText('Done')).toBeTruthy());
+  expect(within(screen.getByRole('button', { name: /Fountain Dip/ })).queryByText('Done')).toBeNull();
+});
+
+test('Home says nothing about an empty list before the traditions answer', async () => {
+  signedIn = student;
+  let answer;
+  routes['get /traditions'] = () => new Promise((resolve) => {
+    answer = () => resolve([200, []]);
+  });
+  renderAt('/home');
+
+  await screen.findByRole('heading', { name: 'Traditions' });
+  await waitFor(() => expect(answer).toBeTruthy());
+  expect(screen.queryByText('No traditions available yet.')).toBeNull();
+  await act(async () => answer());
+  expect(screen.getByText('No traditions available yet.')).toBeTruthy();
+});
+
+test('Home says the traditions could not load when the request fails', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [500, { error: 'Server error' }];
+  renderAt('/home');
+
+  await screen.findByText("Couldn't load the traditions.");
+  expect(screen.queryByText('No traditions available yet.')).toBeNull();
+});
+
+test('Home says nothing matched when only tags are ticked', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe]];
+  renderAt('/home');
+  await screen.findByRole('button', { name: /Pass the Pickaxe/ });
+
+  routes['get /traditions'] = () => [200, []];
+  await userEvent.click(screen.getByText('Filter by tag'));
+  await userEvent.click(screen.getByLabelText('food'));
+
+  await screen.findByText('Nothing matches those tags.');
+  expect(screen.queryByText('No traditions available yet.')).toBeNull();
+});
+
+test('a tradition opens in a named dialog that closes with its button', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe]];
+  renderAt('/home');
+  await userEvent.click(await screen.findByRole('button', { name: /Pass the Pickaxe/ }));
+
+  const dialog = screen.getByRole('dialog', { name: 'Pass the Pickaxe' });
+  expect(within(dialog).getByText('Touch the pickaxe before a game.')).toBeTruthy();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('logging a tradition with a photo marks it Done', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [fountain]];
+  routes['post /entries'] = () => [201, {
+    entry: { ...pickaxeEntry, entry_id: 8, tradition_id: fountain.tradition_id, photo: 'c3d4.webp' },
+  }];
+  renderAt('/home');
+  await userEvent.click(await screen.findByRole('button', { name: /Fountain Dip/ }));
+
+  const dialog = screen.getByRole('dialog', { name: 'Fountain Dip' });
+  const photo = new File(['photo'], 'dip.jpg', { type: 'image/jpeg' });
+  await userEvent.upload(within(dialog).getByLabelText('Photo'), photo);
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Log it' }));
+
+  await within(dialog).findByText('Done');
+  expect(requests).toContain('post /entries');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+  expect(within(screen.getByRole('button', { name: /Fountain Dip/ })).getByText('Done')).toBeTruthy();
 });
 
 test('a signed-in student loading /profile stays there', async () => {
@@ -117,9 +241,9 @@ test('logging in lands on /home', async () => {
   };
   renderAt('/login');
 
-  await userEvent.type(screen.getByLabelText('UNCC Email'), student.email);
+  await userEvent.type(screen.getByLabelText('UNCC email'), student.email);
   await userEvent.type(screen.getByLabelText('Password'), 'password123');
-  await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
   await expectPath('/home');
 });
@@ -153,7 +277,7 @@ test('a wrong current password stays on Profile and shows the message', async ()
 test('moving to another signed-in page re-reads the session without a loading screen', async () => {
   signedIn = student;
   renderAt('/home');
-  await userEvent.click(await screen.findByRole('link', { name: 'Suggest Tradition' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'Suggest' }));
 
   expect(screen.getByRole('heading', { name: 'Suggest a Tradition' })).toBeTruthy();
   await waitFor(() => expect(requests.filter((r) => r === 'get /auth/me')).toHaveLength(2));
@@ -162,7 +286,7 @@ test('moving to another signed-in page re-reads the session without a loading sc
 test('a different account signed in elsewhere remounts the page with its details', async () => {
   signedIn = student;
   renderAt('/home');
-  const profileLink = await screen.findByRole('link', { name: /Sam Lee/ });
+  const profileLink = await screen.findByRole('link', { name: 'Profile' });
 
   signedIn = { ...student, user_id: 3, username: 'alex', first_name: 'Alex' };
   await userEvent.click(profileLink);
@@ -181,16 +305,16 @@ test('a re-read from a failed login cannot undo the login that followed it', asy
   routes['post /auth/login'] = () => [401, { error: 'Invalid email or password' }];
   renderAt('/login');
 
-  await userEvent.type(screen.getByLabelText('UNCC Email'), student.email);
+  await userEvent.type(screen.getByLabelText('UNCC email'), student.email);
   await userEvent.type(screen.getByLabelText('Password'), 'password123');
-  await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
   await screen.findByText('Invalid email or password');
 
   routes['post /auth/login'] = () => {
     signedIn = student;
     return [200, { user: student }];
   };
-  await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
   await expectPath('/home');
 
   await act(async () => answerFirstRead());
@@ -213,5 +337,5 @@ test('completed traditions finishes loading when entries fail', async () => {
   routes['get /entries'] = () => [500, { error: 'Server error' }];
   renderAt('/completed');
   await screen.findByRole('heading', { name: 'Completed Traditions' });
-  expect(screen.getByRole('button', { name: 'Logout' })).toBeTruthy();
+  expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
 });

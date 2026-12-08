@@ -1,14 +1,11 @@
-// Signup Page Component
-// Allows new users to create an account
-
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../api';
 import { useSession } from '../session';
+import logo from '../assets/homepage/charlotteLogoWhite.png';
 import './Auth.css';
 
 function Signup() {
-  // State for all form fields
   const [formData, setFormData] = useState({
     username: '',
     first_name: '',
@@ -23,21 +20,16 @@ function Signup() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { refresh } = useSession();
+  const currentYear = new Date().getFullYear();
 
-  // Update form fields
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Form validation and submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
-    // Client-side validation
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
       return;
@@ -53,7 +45,6 @@ function Signup() {
       return;
     }
 
-    const currentYear = new Date().getFullYear();
     const gradYear = parseInt(formData.graduation_year);
     if (gradYear < currentYear || gradYear > currentYear + 10) {
       setError('Please enter a valid graduation year');
@@ -63,16 +54,10 @@ function Signup() {
     setLoading(true);
 
     try {
-      // Remove confirmPassword before sending to backend
       const { confirmPassword: _confirmPassword, ...signupData } = formData;
-
-      // Call signup API
       await api.post('/auth/signup', signupData);
       await refresh();
-
-      // Redirect to home page
       navigate('/home');
-
     } catch (err) {
       setError(err.response?.data?.error || 'Signup failed. Please try again.');
       console.error('Signup error:', err);
@@ -82,121 +67,119 @@ function Signup() {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <h1>Norm's Bucketlist</h1>
-        <h2>Create Account</h2>
+    <main className="auth">
+      <Link to="/" className="auth-brand">
+        <span className="auth-brand-mark"><img src={logo} alt="" /></span>
+        Norm&apos;s Bucket List
+      </Link>
+      <h1>Sign up</h1>
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="first_name">First Name</label>
-              <input
-                type="text"
-                id="first_name"
-                name="first_name"
-                value={formData.first_name}
-                onChange={handleChange}
-                maxLength="32"
-                required
-              />
-            </div>
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <label className="field">
+          First name
+          <input
+            type="text"
+            name="first_name"
+            autoComplete="given-name"
+            value={formData.first_name}
+            onChange={handleChange}
+            maxLength="32"
+            required
+          />
+        </label>
 
-            <div className="form-group">
-              <label htmlFor="last_name">Last Name</label>
-              <input
-                type="text"
-                id="last_name"
-                name="last_name"
-                value={formData.last_name}
-                onChange={handleChange}
-                maxLength="32"
-                required
-              />
-            </div>
-          </div>
+        <label className="field">
+          Last name
+          <input
+            type="text"
+            name="last_name"
+            autoComplete="family-name"
+            value={formData.last_name}
+            onChange={handleChange}
+            maxLength="32"
+            required
+          />
+        </label>
 
-          <div className="form-group">
-            <label htmlFor="username">Username</label>
-            <input
-              type="text"
-              id="username"
-              name="username"
-              value={formData.username}
-              onChange={handleChange}
-              maxLength="15"
-              placeholder="Choose a username"
-              required
-            />
-          </div>
+        <label className="field">
+          Username
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            value={formData.username}
+            onChange={handleChange}
+            maxLength="15"
+            required
+          />
+        </label>
 
-          <div className="form-group">
-            <label htmlFor="email">UNCC Email</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="yourname@charlotte.edu"
-              required
-            />
-          </div>
+        <label className="field">
+          UNCC email
+          <input
+            type="email"
+            name="email"
+            inputMode="email"
+            autoComplete="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="yourname@charlotte.edu"
+            required
+          />
+        </label>
 
-          <div className="form-group">
-            <label htmlFor="graduation_year">Graduation Year</label>
-            <input
-              type="number"
-              id="graduation_year"
-              name="graduation_year"
-              value={formData.graduation_year}
-              onChange={handleChange}
-              placeholder="2027"
-              min="2024"
-              max="2034"
-              required
-            />
-          </div>
+        <label className="field">
+          Graduation year
+          <input
+            type="number"
+            name="graduation_year"
+            inputMode="numeric"
+            value={formData.graduation_year}
+            onChange={handleChange}
+            min={currentYear}
+            max={currentYear + 10}
+            required
+          />
+        </label>
 
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="At least 8 characters"
-              minLength="8"
-              required
-            />
-          </div>
+        <label className="field">
+          Password
+          <input
+            type="password"
+            name="password"
+            autoComplete="new-password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="At least 8 characters"
+            minLength="8"
+            required
+          />
+        </label>
 
-          <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
-            <input
-              type="password"
-              id="confirmPassword"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              placeholder="Re-enter password"
-              required
-            />
-          </div>
+        <label className="field">
+          Confirm password
+          <input
+            type="password"
+            name="confirmPassword"
+            autoComplete="new-password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            required
+          />
+        </label>
 
-          {error && <div className="error-message">{error}</div>}
+        {error && <p className="form-error" role="alert">{error}</p>}
 
-          <button type="submit" disabled={loading} className="submit-btn">
-            {loading ? 'Creating Account...' : 'Sign Up'}
-          </button>
-        </form>
+        <button type="submit" disabled={loading} className="button">
+          {loading ? 'Signing up...' : 'Sign up'}
+        </button>
+      </form>
 
-        <p className="auth-switch">
-          Already have an account? <Link to="/login">Login here</Link>
-        </p>
-      </div>
-    </div>
+      <p className="auth-switch">
+        Already signed up? <Link to="/login">Log in</Link>
+      </p>
+    </main>
   );
 }
 

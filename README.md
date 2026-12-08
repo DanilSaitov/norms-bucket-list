@@ -92,6 +92,12 @@ UNC Charlotte campus traditions tracker for students.
    ```
    Frontend runs on `http://localhost:5173`
 
+4. **Try it on a phone (optional):** with the phone on the same network, run
+   ```bash
+   npm run dev -- --host
+   ```
+   and open `http://<your computer's address>:5173` on the phone. Vite prints the address.
+
 ## Development
 
 - Backend API: Port 3000

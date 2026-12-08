@@ -1,163 +1,52 @@
-import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import hero from '../assets/homepage/hero.webp';
+import logo from '../assets/homepage/charlotteLogoWhite.png';
 import './Landing.css';
-import charlotteLogo from '../assets/homepage/charlotteLogoWhite.png';
-import homeBackground3 from '../assets/homepage/homeBackground3.jpg';
 
-const getInitialHeroReady = () => {
-  const image = new Image();
-  image.src = homeBackground3;
-  return image.complete;
-};
-
-const Landing = () => {
-  const detailsSectionRef = useRef(null);
-  const aboutGridRef = useRef(null);
-  const [heroReady, setHeroReady] = useState(getInitialHeroReady);
-
-  useEffect(() => {
-    if (heroReady) {
-      return;
-    }
-
-    const image = new Image();
-    image.src = homeBackground3;
-
-    const handleLoad = () => setHeroReady(true);
-    const handleError = () => setHeroReady(true);
-
-    image.addEventListener('load', handleLoad);
-    image.addEventListener('error', handleError);
-
-    return () => {
-      image.removeEventListener('load', handleLoad);
-      image.removeEventListener('error', handleError);
-    };
-  }, [heroReady]);
-
-  useEffect(() => {
-    const gridElement = aboutGridRef.current;
-
-    if (!gridElement) {
-      return;
-    }
-
-    const blocks = Array.from(
-      gridElement.querySelectorAll('.about-text-block')
-    );
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const revealIndex = Number(entry.target.dataset.revealIndex || 0);
-            window.setTimeout(() => {
-              entry.target.classList.add('is-visible');
-            }, revealIndex * 90);
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        threshold: 0.12,
-        rootMargin: '0px 0px -12% 0px',
-      }
-    );
-
-    blocks.forEach((block) => observer.observe(block));
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  const scrollToDetails = () => {
-    if (!detailsSectionRef.current) {
-      return;
-    }
-
-    detailsSectionRef.current.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  };
-
+function Landing() {
   return (
-    <div className="landing-page">
-      <section
-        className={`landing-container layout-cinematic-left ${heroReady ? 'hero-ready' : 'hero-loading'}`}
-        style={{ '--hero-bg-image': `url(${homeBackground3})` }}
-      >
-        <nav className="landing-nav">
-          <div className="nav-left">
-            <img
-              src={charlotteLogo}
-              alt="UNC Charlotte logo"
-              className="charlotte-logo"
-            />
-          </div>
-          <div className="nav-right">
-            <Link to="/login" className="nav-btn nav-btn-login">Log In</Link>
-            <Link to="/signup" className="nav-btn nav-btn-signup">Sign Up</Link>
-          </div>
-        </nav>
-
-        <div className="landing-content">
+    <>
+      <section className="landing-hero">
+        <img
+          className="landing-photo"
+          src={hero}
+          alt="Charlotte students cheering in the stands"
+          fetchPriority="high"
+        />
+        <div className="landing-panel">
+          <img className="landing-logo" src={logo} alt="" />
           <h1>Norm&apos;s Bucket List</h1>
-          <p>The official UNC Charlotte traditions checklist</p>
-          <button type="button" className="explore-btn" onClick={scrollToDetails}>
-            Explore
-          </button>
+          <p className="landing-tagline">The UNC Charlotte traditions checklist</p>
+          <div className="landing-actions">
+            <Link to="/login" className="button button-quiet">Log in</Link>
+            <Link to="/signup" className="button">Sign up</Link>
+          </div>
         </div>
       </section>
 
-      <section className="about-app-section" ref={detailsSectionRef}>
-        <h2>Why students use Norm&apos;s Bucket List</h2>
-        <p className="about-summary">
-          Norm&apos;s Bucket List helps UNC Charlotte students discover campus traditions, complete them with friends,
-          and track every milestone in one place. It is built to grow school spirit and make your college memories visible.
-        </p>
-
-        <div className="about-grid" ref={aboutGridRef}>
-          <article className="about-text-block" data-reveal-index="0">
-            <span className="about-icon" aria-hidden="true">🧭</span>
-            <h3>Discover Traditions</h3>
-            <p>Find iconic UNC Charlotte experiences and pick what you want to complete next.</p>
-          </article>
-
-          <article className="about-text-block" data-reveal-index="1">
-            <span className="about-icon" aria-hidden="true">📸</span>
-            <h3>Capture Moments</h3>
-            <p>Upload photo proof of each tradition so your best campus memories are all in one place.</p>
-          </article>
-
-          <article className="about-text-block" data-reveal-index="2">
-            <span className="about-icon" aria-hidden="true">📈</span>
-            <h3>Track Progress</h3>
-            <p>See how much of your bucket list you have finished and keep your momentum going.</p>
-          </article>
-
-          <article className="about-text-block" data-reveal-index="3">
-            <span className="about-icon" aria-hidden="true">🔔</span>
-            <h3>No Waiting</h3>
-            <p>Log a tradition with a photo and it counts. Nobody has to sign off.</p>
-          </article>
-
-          <article className="about-text-block" data-reveal-index="4">
-            <span className="about-icon" aria-hidden="true">💚</span>
-            <h3>Build School Spirit</h3>
-            <p>Celebrate the traditions that connect students and strengthen the Niner community.</p>
-          </article>
-
-          <article className="about-text-block" data-reveal-index="5">
-            <span className="about-icon" aria-hidden="true">🏁</span>
-            <h3>Leave Your Legacy</h3>
-            <p>Graduate with a complete record of the campus experiences that defined your time at Charlotte.</p>
-          </article>
-        </div>
+      <section className="landing-about">
+        <h2>How it works</h2>
+        <ul>
+          <li>
+            <strong>Find a tradition.</strong>
+            The Charlotte traditions worth doing before you graduate, all in one list.
+          </li>
+          <li>
+            <strong>Do it, take a photo.</strong>
+            Log it with the photo and a note if you like, and it counts. Nobody has to sign off.
+          </li>
+          <li>
+            <strong>Your photos stay yours.</strong>
+            Only you can see what you log.
+          </li>
+          <li>
+            <strong>Missing one?</strong>
+            Suggest it and it goes to the people who run the list.
+          </li>
+        </ul>
       </section>
-    </div>
+    </>
   );
-};
+}
 
 export default Landing;

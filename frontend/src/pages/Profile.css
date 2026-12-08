@@ -447,3 +447,14 @@
   color: #b71c1c;
   border: 1px solid #ffcdd2;
 }
+
+.profile-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.profile-account-actions .profile-btn {
+  min-height: 44px;
+  text-decoration: none;
+}

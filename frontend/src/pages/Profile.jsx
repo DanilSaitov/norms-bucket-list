@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api, { photoUrl } from '../api';
 import { useSession } from '../session';
 import DashboardShell from '../components/DashboardShell';
@@ -7,8 +8,9 @@ import './Profile.css';
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 
 function Profile() {
-  const { user, setUser } = useSession();
+  const { user, setUser, logout } = useSession();
   const [loading, setLoading] = useState(true);
+  const [logoutError, setLogoutError] = useState('');
 
   const [firstName, setFirstName] = useState(user.first_name || '');
   const [lastName, setLastName] = useState(user.last_name || '');
@@ -139,6 +141,15 @@ function Profile() {
       });
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setLogoutError('');
+    try {
+      await logout();
+    } catch {
+      setLogoutError("Couldn't log out. Try again.");
     }
   };
 
@@ -357,6 +368,23 @@ function Profile() {
             </button>
           </div>
         </form>
+
+        <section className="profile-card">
+          <h2 className="profile-card__title">Account</h2>
+          {logoutError && (
+            <div className="profile-alert profile-alert--error" role="alert">
+              {logoutError}
+            </div>
+          )}
+          <div className="profile-account-actions">
+            {user.role === 'student' && (
+              <Link to="/feedback" className="profile-btn profile-btn--secondary">Send feedback</Link>
+            )}
+            <button type="button" className="profile-btn profile-btn--secondary" onClick={handleLogout}>
+              Log out
+            </button>
+          </div>
+        </section>
 
         {selectedSubmission && (
           <div className="profile-image-modal-overlay" onClick={() => setSelectedSubmission(null)}>
