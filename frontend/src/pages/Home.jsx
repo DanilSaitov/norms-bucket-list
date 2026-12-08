@@ -5,12 +5,41 @@ import Dialog from '../components/Dialog';
 import { CheckIcon } from '../components/icons';
 import './Home.css';
 
-const TAGS = [
-  'sports', 'academic', 'social', 'club', 'engagement', 'landmark',
-  'food', 'event', 'oncampus', 'offcampus', 'datesensitive', 'misc',
-];
+// Stored tag names stay as the API has them; this is how people read them. The order is the chips' order.
+const TAG_LABELS = {
+  oncampus: 'On campus',
+  offcampus: 'Off campus',
+  event: 'Events',
+  social: 'Social',
+  sports: 'Sports',
+  academic: 'Academic',
+  club: 'Clubs',
+  engagement: 'Engagement',
+  landmark: 'Landmarks',
+  food: 'Food',
+  datesensitive: 'Date sensitive',
+  misc: 'Other',
+};
 
-const tagLine = (tradition) => tradition.tags.map((t) => t.tag).join(' · ');
+const tagNames = (tradition) => tradition.tags.map((t) => t.tag);
+const tagLine = (tradition) => tagNames(tradition).map((tag) => TAG_LABELS[tag]).join(' · ');
+
+// The same reduction the server applies, so "On campus", "on-campus" and "oncampus" are one term.
+const squash = (value) => value.toLowerCase().replace(/[\s_-]+/g, '');
+
+// The server's rules (controllers/traditions.js): any selected tag, AND a term found in the title or
+// description, or naming one of its tags. Here the term may also be the tag's label.
+function matches(tradition, term, selected) {
+  const names = tagNames(tradition);
+  if (selected.length > 0 && !selected.some((tag) => names.includes(tag))) return false;
+  if (!term) return true;
+
+  const lower = term.toLowerCase();
+  const asTag = squash(term);
+  return tradition.title.toLowerCase().includes(lower)
+    || tradition.description.toLowerCase().includes(lower)
+    || names.some((tag) => tag === asTag || squash(TAG_LABELS[tag]) === asTag);
+}
 
 function DoneMark() {
   return (
@@ -94,32 +123,20 @@ function TraditionDetail({ tradition, entry, onLogged }) {
 function Home() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchTags, setSearchTags] = useState([]);
-  // null until the first answer, so nothing claims the list is empty before it is known.
+  // Both stay null until they answer, so nothing claims the list is empty or counts too early.
   const [traditions, setTraditions] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [entries, setEntries] = useState([]);
+  const [entries, setEntries] = useState(null);
   const [active, setActive] = useState(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    api.get('/traditions', { params: { search: searchTerm, tags: searchTags.join(',') } })
-      .then((response) => {
-        if (cancelled) return;
-        setTraditions(response.data);
-        setLoadFailed(false);
-      })
+    api.get('/traditions')
+      .then((response) => setTraditions(response.data))
       .catch((err) => {
-        if (cancelled) return;
         console.error('Error fetching traditions:', err);
-        setTraditions([]);
         setLoadFailed(true);
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [searchTerm, searchTags]);
+  }, []);
 
   useEffect(() => {
     api.get('/entries')
@@ -127,49 +144,72 @@ function Home() {
       .catch((err) => console.error('Error fetching entries:', err));
   }, []);
 
-  const entryFor = (tradition) => entries.find((e) => e.tradition_id === tradition.tradition_id);
+  const entryFor = (tradition) => entries?.find((e) => e.tradition_id === tradition.tradition_id);
 
   const toggleTag = (tag) => {
     setSearchTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
   };
 
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSearchTags([]);
+  };
+
+  const term = searchTerm.trim();
+  const shown = traditions?.filter((tradition) => matches(tradition, term, searchTags));
+  const listedTags = Object.keys(TAG_LABELS).filter((tag) => traditions?.some((t) => tagNames(t).includes(tag)));
+  // The list holds active traditions only, so an entry for a retired one is not counted.
+  const done = traditions && entries && traditions.filter(entryFor).length;
+
   return (
     <DashboardShell>
-      <h1 className="home-title">Traditions</h1>
-
-      <div className="home-filters">
-        <input
-          type="search"
-          className="home-search"
-          aria-label="Search traditions"
-          placeholder="Search"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-        <details className="home-tags">
-          <summary>Filter by tag{searchTags.length > 0 && ` (${searchTags.length})`}</summary>
-          <div className="home-tag-list">
-            {TAGS.map((tag) => (
-              <label key={tag} className="home-tag">
-                <input type="checkbox" checked={searchTags.includes(tag)} onChange={() => toggleTag(tag)} />
-                {tag}
-              </label>
-            ))}
+      <header className="home-header">
+        <h1 className="home-title">Traditions</h1>
+        {traditions?.length > 0 && entries && (
+          <div className="home-progress">
+            <p>{done} of {traditions.length} done</p>
+            <span className="home-progress-bar" aria-hidden="true">
+              <span style={{ width: `${(done / traditions.length) * 100}%` }} />
+            </span>
           </div>
-        </details>
-      </div>
+        )}
+      </header>
 
-      {loadFailed ? (
-        <p className="home-empty">Couldn&apos;t load the traditions.</p>
-      ) : traditions?.length === 0 && (
-        <p className="home-empty">
-          {searchTerm && <>&quot;{searchTerm}&quot; not found.</>}
-          {!searchTerm && (searchTags.length > 0 ? 'Nothing matches those tags.' : 'No traditions available yet.')}
-        </p>
+      <input
+        type="search"
+        className="home-search"
+        aria-label="Search traditions"
+        placeholder="Search"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
+      {listedTags.length > 0 && (
+        <div className="home-chips" role="group" aria-label="Filter by tag">
+          {listedTags.map((tag) => {
+            const pressed = searchTags.includes(tag);
+            return (
+              <button key={tag} type="button" className="chip" aria-pressed={pressed} onClick={() => toggleTag(tag)}>
+                <span className="chip-face">
+                  {pressed && <CheckIcon />}
+                  {TAG_LABELS[tag]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {loadFailed && <p className="home-empty">Couldn&apos;t load the traditions.</p>}
+      {traditions?.length === 0 && <p className="home-empty">No traditions available yet.</p>}
+      {traditions?.length > 0 && shown.length === 0 && (
+        <div className="home-empty">
+          <p>&quot;{term}&quot; not found.</p>
+          <button type="button" className="button button-quiet" onClick={clearFilters}>Clear filters</button>
+        </div>
       )}
 
       <ul className="home-grid">
-        {traditions?.map((item) => (
+        {shown?.map((item) => (
           <li key={item.tradition_id}>
             <button type="button" className="card" onClick={() => setActive(item)}>
               <span className="card-photo">
@@ -188,7 +228,7 @@ function Home() {
           <TraditionDetail
             tradition={active}
             entry={entryFor(active)}
-            onLogged={(entry) => setEntries((prev) => [entry, ...prev])}
+            onLogged={(entry) => setEntries((prev) => [entry, ...(prev ?? [])])}
           />
         </Dialog>
       )}

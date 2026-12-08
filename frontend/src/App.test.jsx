@@ -24,6 +24,14 @@ const pickaxe = {
   tags: [{ tag: 'oncampus' }],
 };
 const fountain = { ...pickaxe, tradition_id: 2, title: 'Fountain Dip', description: 'Jump in the fountain.' };
+const lightRail = {
+  ...pickaxe,
+  tradition_id: 3,
+  title: 'Ride the Light Rail',
+  description: 'Take the train uptown.',
+  tags: [{ tag: 'offcampus' }],
+};
+const game = { ...pickaxe, tradition_id: 4, title: 'Go to a Game', description: 'Cheer on the Niners.', tags: [{ tag: 'sports' }] };
 const pickaxeEntry = {
   entry_id: 7,
   tradition_id: 1,
@@ -181,18 +189,90 @@ test('Home says the traditions could not load when the request fails', async () 
   expect(screen.queryByText('No traditions available yet.')).toBeNull();
 });
 
-test('Home says nothing matched when only tags are ticked', async () => {
+// The text of each card on Home, in order.
+function cards() {
+  return screen.queryAllByRole('listitem').map((item) => item.textContent);
+}
+
+test('Home counts the student entries, and searching changes neither the count nor the requests', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
+  renderAt('/home');
+
+  await screen.findByText('1 of 3 done');
+  await userEvent.type(screen.getByLabelText('Search traditions'), 'rail');
+
+  expect(cards()).toEqual([expect.stringContaining('Ride the Light Rail')]);
+  expect(screen.getByText('1 of 3 done')).toBeTruthy();
+  expect(requests.filter((r) => r === 'get /traditions')).toHaveLength(1);
+});
+
+test('an entry for a retired tradition is not counted', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry, { ...pickaxeEntry, entry_id: 9, tradition_id: 99 }] }];
+  renderAt('/home');
+
+  await screen.findByText('1 of 2 done');
+});
+
+test('a tag chip filters the list and shows as pressed', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, lightRail, game]];
+  renderAt('/home');
+
+  const chip = await screen.findByRole('button', { name: 'Off campus' });
+  expect(chip.getAttribute('aria-pressed')).toBe('false');
+  await userEvent.click(chip);
+
+  expect(chip.getAttribute('aria-pressed')).toBe('true');
+  expect(cards()).toEqual([expect.stringContaining('Ride the Light Rail')]);
+});
+
+test('with several chips pressed a tradition with any of them is shown', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, lightRail, game]];
+  renderAt('/home');
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Off campus' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sports' }));
+
+  expect(cards()).toEqual([expect.stringContaining('Ride the Light Rail'), expect.stringContaining('Go to a Game')]);
+});
+
+test.each(['uptown', 'offcampus', 'Off campus'])('searching "%s" finds the off-campus tradition', async (term) => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, lightRail, game]];
+  renderAt('/home');
+  await screen.findByRole('button', { name: /Pass the Pickaxe/ });
+
+  await userEvent.type(screen.getByLabelText('Search traditions'), term);
+
+  expect(cards()).toEqual([expect.stringContaining('Ride the Light Rail')]);
+});
+
+test('a card shows its tags as labels, not stored names', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [lightRail]];
+  renderAt('/home');
+
+  const card = await screen.findByRole('button', { name: /Ride the Light Rail/ });
+  expect(within(card).getByText('Off campus')).toBeTruthy();
+  expect(within(card).queryByText(/offcampus/)).toBeNull();
+});
+
+test('a search with no match says so and can be cleared', async () => {
   signedIn = student;
   routes['get /traditions'] = () => [200, [pickaxe]];
   renderAt('/home');
   await screen.findByRole('button', { name: /Pass the Pickaxe/ });
 
-  routes['get /traditions'] = () => [200, []];
-  await userEvent.click(screen.getByText('Filter by tag'));
-  await userEvent.click(screen.getByLabelText('food'));
+  await userEvent.type(screen.getByLabelText('Search traditions'), 'zzz');
+  expect(screen.getByText('"zzz" not found.')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
 
-  await screen.findByText('Nothing matches those tags.');
-  expect(screen.queryByText('No traditions available yet.')).toBeNull();
+  expect(cards()).toEqual([expect.stringContaining('Pass the Pickaxe')]);
 });
 
 test('a tradition opens in a named dialog that closes with its button', async () => {
