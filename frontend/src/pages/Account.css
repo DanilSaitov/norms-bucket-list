@@ -43,7 +43,7 @@
 
 .account input[readonly] {
   border-color: var(--color-line);
-  background: none;
+  background: var(--color-tint);
   color: var(--color-ink-soft);
 }
 

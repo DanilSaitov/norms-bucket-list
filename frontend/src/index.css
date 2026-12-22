@@ -21,14 +21,17 @@
   --color-green: #005035;
   --color-green-pressed: #003b27;
   --color-green-track: #1f6a50;
+  --color-green-tint: #dfeee7;
   --color-on-green-soft: #cfe0d8;
   --color-gold: #b3a369;
   --color-gold-light: #d8c77f;
-  --color-switch-track: #dcdad1;
-  --color-page: #eeede8;
+  --color-page: #ffffff;
   --color-surface: #ffffff;
+  --color-tint: #eeede8;
   --color-ink: #1d211f;
   --color-ink-soft: #565c58;
+  --color-hairline: #e6e4de;
+  --color-bar-line: #d9d6cd;
   --color-line: #cfccc2;
   --color-field-border: #8b908c;
   --color-danger: #a3261b;
@@ -55,6 +58,10 @@
   --radius-md: 10px;
   --radius: 12px;
   --radius-pill: 999px;
+
+  --shadow-bar-up: 0 -8px 24px rgb(0 0 0 / 0.14);
+  --shadow-bar-down: 0 8px 24px rgb(0 0 0 / 0.14);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.12);
 
   --tabbar-height: 64px;
 
@@ -192,7 +199,7 @@ label:has(> input[type='file']:focus-visible) {
 }
 
 .button-quiet:active {
-  background: var(--color-page);
+  background: var(--color-tint);
 }
 
 /* Flat option rows: an icon, the label, then .row-end at the right with the chevron and any detail. */
@@ -210,7 +217,7 @@ label:has(> input[type='file']:focus-visible) {
   min-height: 48px;
   padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-hairline);
   background: none;
   color: var(--color-ink);
   font-size: var(--text-base);

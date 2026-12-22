@@ -5,8 +5,9 @@
   left: 0;
   z-index: 10;
   padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--color-bar-line);
   background: var(--color-surface);
+  box-shadow: var(--shadow-bar-up);
 }
 
 .shell-brand {
@@ -19,7 +20,6 @@
 }
 
 .shell-tab {
-  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -38,16 +38,18 @@
   font-weight: 700;
 }
 
-.shell-tab[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 32px;
-  height: 3px;
-  margin-left: -16px;
-  border-radius: 0 0 3px 3px;
-  background: var(--color-green);
+/* On phones every icon is sized as the pill, so the current tab's label stays on the others' line. */
+@media (max-width: 767px) {
+  .shell-tab svg {
+    width: 56px;
+    height: 30px;
+    padding: 3px 16px;
+    border-radius: var(--radius-pill);
+  }
+
+  .shell-tab[aria-current='page'] svg {
+    background: var(--color-green-tint);
+  }
 }
 
 .shell-tab:focus-visible {
@@ -108,7 +110,8 @@
     justify-content: space-between;
     padding: 0 max(var(--space-5), calc((100% - 1200px) / 2 + var(--space-5)));
     border-top: 0;
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-bar-line);
+    box-shadow: var(--shadow-bar-down);
   }
 
   .shell-brand {
@@ -127,11 +130,16 @@
 
   .shell-tab {
     flex: none;
-    align-self: stretch;
     flex-direction: row;
     gap: var(--space-2);
+    height: 40px;
     padding: 0 14px;
+    border-radius: var(--radius-pill);
     font-size: var(--text-sm);
+  }
+
+  .shell-tab[aria-current='page'] {
+    background: var(--color-green-tint);
   }
 
   .shell-tab:nth-child(n + 2),
@@ -158,16 +166,6 @@
 
   .shell-log-mark {
     display: contents;
-  }
-
-  .shell-tab[aria-current='page']::before {
-    top: auto;
-    right: 14px;
-    bottom: 0;
-    left: 14px;
-    width: auto;
-    margin: 0;
-    border-radius: 3px 3px 0 0;
   }
 
   .shell-main {
