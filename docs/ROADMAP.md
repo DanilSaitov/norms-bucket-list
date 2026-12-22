@@ -15,6 +15,7 @@ Tasks are listed here as they land, newest last.
 - **2.1 Interface foundations** (2026-12-07). One API client using relative addresses (Vite proxies to the API in development), one session, one route guard, and logout owned by the shell, which fixes the two pages where it only changed screens. Unknown addresses go to the landing page. The first frontend tests (18); lint is down from 11 problems to 1 warning. Independent review led to one correction round: a tab kept showing one account after another signed in elsewhere, and late replies could undo a login or logout. Left for 2.2: a failed logout is silent. For reviewing on a real phone: the server refuses writes from a network address (`Origin not allowed`), and behind the proxy every device shares one address for attempt limits.
 - **2.2 Design tokens and first screens** (2026-12-08). **Built; waiting for Danil's approval on his phone. No further screens until he gives it.** Tokens and a light base replace the template styles; a bottom tab bar replaces the sidebar; one native dialog; new landing (about 307 KB, from 14.8 MB for the photo alone), login, sign-up and home cards with a Done mark. Log out moved to Profile and a failed one now says so. Weekly Featured is gone. The dev proxy lets a phone on the same network use `--host`. Independent review found nothing significant; one small correction (wrong empty messages on home). 27 frontend tests. Left for 2.4: closing the dialog mid-upload loses sight of the upload (reopening and resubmitting gets "Already taken"). Noticed: the tradition banners are small (about 225 to 320 px wide) and look soft on large cards.
 - **2.3 Traditions list** (2026-12-08). Done ahead of the checkpoint, after the lead re-reviewed 2.2 and found the home screen undersold the design; **Danil's approval of 2.2 and 2.3 together is still pending.** "x of 18 done" with a slim bar, tag chips that scroll sideways, tags shown as words ("On campus"), a border so cards stand apart, and the list is fetched once and filtered in the page (R5). 35 frontend tests. Noticed: 17 of the 18 traditions carry `oncampus`, so that chip barely filters.
+- **Design checkpoint, first look** (2026-12-22). Danil looked at 2.2 and 2.3 in the browser: better, but still basic and a little unpolished; it should look like a good, modern app. Not approved yet. Before 2.4 he wants to explore other looks; three home-screen directions are drawn in `docs/design-options.html` (uncommitted, still pictures). His other points: it is not obvious that the tag chips scroll sideways (to fix with whichever direction is chosen); editing and removing a logged photo is missing (already in 2.4); he wants a recap of all his photos (new task 2.6, below).
 
 **Phase 1 is complete.**
 
@@ -82,11 +83,14 @@ Built to the design direction: photo-led cards, bottom tab bar, one quiet progre
 | 2.3 | **Traditions list.** Search, tag chips, "x of 18" in the header. | A2, R5 | Usable one-handed at 375 px; filter works by touch and keyboard |
 | 2.4 | **Tradition detail and logging.** Detail screen; camera-first log flow in as few taps as possible; the completion moment (drawn check mark, count-up, "Tradition 7 of 18."). Edit and remove an entry. | C8 | Log, edit and remove all work on a phone-sized screen |
 | 2.5 | **Profile.** Grid of the student's own photos, quiet stats, edit details, avatar, change password. | | Replaces Profile, Completed and Pending pages |
-| 2.6 | **Feedback and suggestions.** One short screen for each, reached from the profile. | | Both send and confirm |
-| 2.7 | **Admin.** Add, edit and retire traditions, including the seasonal flag. One inbox for feedback and suggestions; "turn into tradition" pre-fills the form. | C7 | Admin can retire and restore a tradition; a student cannot reach any admin screen or endpoint |
-| 2.8 | **Clean-up.** Delete remaining old pages, CSS, jQuery and template files. Lint clean. | Q7, Q8 | Lint passes; no unused files |
+| 2.6 | **Recap.** From the profile: a collage of all the student's photos, and a "wrapped"-style run through what they have done (count, first and latest tradition, each photo in turn). On screen only; saving or sharing it as an image stays in Phase 5. | | A student with entries can open both from the profile on a phone-sized screen |
+| 2.7 | **Feedback and suggestions.** One short screen for each, reached from the profile. | | Both send and confirm |
+| 2.8 | **Admin.** Add, edit and retire traditions, including the seasonal flag. One inbox for feedback and suggestions; "turn into tradition" pre-fills the form. | C7 | Admin can retire and restore a tradition; a student cannot reach any admin screen or endpoint |
+| 2.9 | **Clean-up.** Delete remaining old pages, CSS, jQuery and template files. Lint clean. | Q7, Q8 | Lint passes; no unused files |
 
-Changed on 2026-12-07 with Danil's agreement: the landing page (from 2.8) and the home cards (from 2.3) moved into 2.2, because the things he dislikes about the old interface are there (see `DESIGN.md`) and the checkpoint should show them.
+Changed on 2026-12-22 at Danil's request: the recap (2.6) is new, pulled forward from the Phase 5 collage; the tasks after it moved down one number.
+
+Changed on 2026-12-07 with Danil's agreement: the landing page (from the clean-up task) and the home cards (from 2.3) moved into 2.2, because the things he dislikes about the old interface are there (see `DESIGN.md`) and the checkpoint should show them.
 
 Accessibility findings A3 and A4 are closed screen by screen: each screen task checks headings, labels, announced messages, and status that does not rely on colour alone.
 
@@ -137,7 +141,7 @@ Only after Phases 1 to 3. Sizes: S is one task, M is two or three, L is a phase 
 | "1,204 Niners have done this" on each tradition | No sense that anyone else is taking part | S |
 | Seasonal traditions surfaced when they are on | Missing the once-a-year ones, like the polar plunge | S |
 | Share a completion as an image | Nothing to show friends, and no way for the app to spread | M |
-| Collage or "my four years" export | The photos are the keepsake, and today they can only be looked at one at a time | M |
+| Save or share the recap (collage, "my four years") as an image; the on-screen recap is task 2.6 | The photos are the keepsake, and a keepsake is something you can keep and send | M |
 | Several photos per tradition | Some traditions happen more than once | M |
 | Reminders for seasonal traditions (needs push notifications) | Forgetting the app exists between traditions | M |
 | University edition: verified email, staff review, rewards, leaderboards | The university wants proof before giving rewards | L |
@@ -152,8 +156,8 @@ The product review behind the plan. Each item is resolved by the task named.
 - **"Completed" shows the tradition's stock photo**, not the student's own. (2.5)
 - **"Weekly Featured" reshuffles on every visit**, so it is neither weekly nor featured. (dropped; returns as seasonal traditions)
 - **Tag filtering needs a keyboard.** (2.3)
-- **Feedback goes into a void.** Students never see a reply, and the Help page's report form sends nothing. (1.2, 2.6)
-- **Suggestions are a dead end for the admin**, who must retype an approved one as a tradition. (2.7)
+- **Feedback goes into a void.** Students never see a reply, and the Help page's report form sends nothing. (1.2, 2.7)
+- **Suggestions are a dead end for the admin**, who must retype an approved one as a tradition. (2.8)
 - **Nothing can be undone.** A student cannot fix a wrong photo. (1.5, 2.4)
 - **On a phone the menu hides behind a button** and each destination is two taps away. (2.2)
 
