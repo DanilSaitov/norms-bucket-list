@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useSession } from '../session';
-import { ChecklistIcon, CompletedIcon, HomeIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
+import LogSheet from './LogSheet';
+import { CameraIcon, ChecklistIcon, CompletedIcon, HomeIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
 import './DashboardShell.css';
 
 const studentTabs = [
@@ -20,22 +22,31 @@ const adminTabs = [
 
 function DashboardShell({ children }) {
   const { user } = useSession();
-  const tabs = user.role === 'admin' ? adminTabs : studentTabs;
+  const [logging, setLogging] = useState(false);
+  const student = user.role !== 'admin';
 
   return (
     <>
       <header className="shell-bar">
         <span className="shell-brand">Norm&apos;s Bucket List</span>
         <nav className="shell-tabs" aria-label="Main">
-          {tabs.map((tab) => (
+          {(student ? studentTabs : adminTabs).map((tab) => (
             <NavLink key={tab.to} to={tab.to} end className="shell-tab">
               {tab.icon}
               <span>{tab.label}</span>
             </NavLink>
           ))}
+          {/* Last in the markup so keyboard order matches the top bar; on phones CSS moves it to the middle. */}
+          {student && (
+            <button type="button" className="shell-log" onClick={() => setLogging(true)}>
+              <span className="shell-log-mark"><CameraIcon /></span>
+              Log
+            </button>
+          )}
         </nav>
       </header>
       <main className="shell-main">{children}</main>
+      {logging && <LogSheet onClose={() => setLogging(false)} />}
     </>
   );
 }

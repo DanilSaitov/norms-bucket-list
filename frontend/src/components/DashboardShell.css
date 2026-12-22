@@ -54,6 +54,43 @@
   outline-offset: -4px;
 }
 
+.shell-tab:nth-child(n + 3) {
+  order: 2;
+}
+
+.shell-log {
+  order: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-green);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shell-log-mark {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-top: -30px;
+  border-radius: 50%;
+  background: var(--color-green);
+  box-shadow: 0 0 0 4px var(--color-page);
+  color: #fff;
+}
+
+.shell-log:active .shell-log-mark {
+  background: var(--color-green-pressed);
+}
+
 .shell-main {
   max-width: 1200px;
   margin: 0 auto;
@@ -76,15 +113,50 @@
   .shell-brand {
     display: block;
     color: var(--color-green);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .shell-tabs {
+    align-items: center;
   }
 
   .shell-tab {
     flex: none;
+    align-self: stretch;
     flex-direction: row;
     gap: var(--space-2);
     padding: 0 14px;
     font-size: var(--text-sm);
+  }
+
+  .shell-tab:nth-child(n + 3),
+  .shell-log {
+    order: 0;
+  }
+
+  .shell-log {
+    flex: none;
+    flex-direction: row;
+    gap: var(--space-2);
+    height: 40px;
+    margin-left: var(--space-3);
+    padding: 0 var(--space-4) 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-green);
+    color: #fff;
+    font-size: var(--text-sm);
+  }
+
+  .shell-log:active {
+    background: var(--color-green-pressed);
+  }
+
+  .shell-log-mark {
+    display: contents;
   }
 
   .shell-tab[aria-current='page']::before {
@@ -99,5 +171,12 @@
 
   .shell-main {
     padding: var(--space-6) var(--space-5) var(--space-7);
+  }
+}
+
+/* Between tablet and laptop widths the top bar cannot fit the brand, the icons and the Log pill. */
+@media (min-width: 768px) and (max-width: 959px) {
+  .shell-tab svg {
+    display: none;
   }
 }

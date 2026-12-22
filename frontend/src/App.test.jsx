@@ -165,6 +165,19 @@ test('on Home a logged tradition says Done and an unlogged one does not', async 
   expect(within(screen.getByRole('button', { name: /Fountain Dip/ })).queryByText('Done')).toBeNull();
 });
 
+test('a done tile shows the student\'s own photo and the date, the others the banner', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
+  renderAt('/home');
+
+  const logged = await screen.findByRole('button', { name: /Pass the Pickaxe/ });
+  await waitFor(() => expect(logged.querySelector('img').getAttribute('src')).toBe('/api/photos/a1b2.webp?size=thumb'));
+  expect(within(logged).getByText('Oct 1')).toBeTruthy();
+  const other = screen.getByRole('button', { name: /Fountain Dip/ });
+  expect(other.querySelector('img').getAttribute('src')).toBe(fountain.image);
+});
+
 test('Home says nothing about an empty list before the traditions answer', async () => {
   signedIn = student;
   let answer;
@@ -217,28 +230,68 @@ test('an entry for a retired tradition is not counted', async () => {
   await screen.findByText('1 of 2 done');
 });
 
-test('a tag chip filters the list and shows as pressed', async () => {
+test('the tag filter lists the matching traditions, says how many, and Clear resets it', async () => {
   signedIn = student;
   routes['get /traditions'] = () => [200, [pickaxe, lightRail, game]];
   renderAt('/home');
+  await userEvent.click(await screen.findByRole('button', { name: 'Filter by tag' }));
 
-  const chip = await screen.findByRole('button', { name: 'Off campus' });
-  expect(chip.getAttribute('aria-pressed')).toBe('false');
-  await userEvent.click(chip);
+  const dialog = screen.getByRole('dialog', { name: 'Filter by tag' });
+  const offCampus = within(dialog).getByRole('button', { name: 'Off campus' });
+  expect(offCampus.getAttribute('aria-pressed')).toBe('false');
+  await userEvent.click(offCampus);
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Sports' }));
 
-  expect(chip.getAttribute('aria-pressed')).toBe('true');
+  expect(offCampus.getAttribute('aria-pressed')).toBe('true');
+  expect(cards()).toEqual([expect.stringContaining('Ride the Light Rail'), expect.stringContaining('Go to a Game')]);
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Clear' }));
+  expect(cards()).toHaveLength(3);
+
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Off campus' }));
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Show 1' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
   expect(cards()).toEqual([expect.stringContaining('Ride the Light Rail')]);
+  expect(screen.getByRole('button', { name: 'Filter by tag, 1 selected' })).toBeTruthy();
 });
 
-test('with several chips pressed a tradition with any of them is shown', async () => {
+test('the All, To do and Done switch counts and filters the list', async () => {
   signedIn = student;
-  routes['get /traditions'] = () => [200, [pickaxe, lightRail, game]];
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
   renderAt('/home');
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Off campus' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Sports' }));
+  const all = await screen.findByRole('radio', { name: 'All 3' });
+  expect(all.checked).toBe(true);
+  expect(screen.getByText('2 to go')).toBeTruthy();
 
-  expect(cards()).toEqual([expect.stringContaining('Ride the Light Rail'), expect.stringContaining('Go to a Game')]);
+  await userEvent.click(screen.getByRole('radio', { name: 'To do 2' }));
+  expect(cards()).toEqual([expect.stringContaining('Fountain Dip'), expect.stringContaining('Ride the Light Rail')]);
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Done 1' }));
+  expect(cards()).toEqual([expect.stringContaining('Pass the Pickaxe')]);
+  await userEvent.type(screen.getByLabelText('Search traditions'), 'rail');
+  expect(screen.getByText('"rail" not found.')).toBeTruthy();
+});
+
+test('Done says when nothing is logged yet', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe]];
+  renderAt('/home');
+
+  await userEvent.click(await screen.findByRole('radio', { name: 'Done 0' }));
+  expect(screen.getByText('Nothing logged yet.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+});
+
+test('To do says when nothing is left', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
+  renderAt('/home');
+
+  await userEvent.click(await screen.findByRole('radio', { name: 'To do 0' }));
+  expect(screen.getByText('Nothing left. All 1 done.')).toBeTruthy();
+  expect(screen.getByText('All done.')).toBeTruthy();
 });
 
 test.each(['uptown', 'offcampus', 'Off campus'])('searching "%s" finds the off-campus tradition', async (term) => {
@@ -305,6 +358,55 @@ test('logging a tradition with a photo marks it Done', async () => {
   expect(requests).toContain('post /entries');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
   expect(within(screen.getByRole('button', { name: /Fountain Dip/ })).getByText('Done')).toBeTruthy();
+  expect(screen.getByText('1 of 1 done')).toBeTruthy();
+  expect(screen.getByText('All done.')).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Done 1' })).toBeTruthy();
+});
+
+test('Log lists only the traditions not done yet and choosing one opens it on Home', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
+  renderAt('/home');
+  await userEvent.click(await screen.findByRole('button', { name: 'Log' }));
+
+  const sheet = screen.getByRole('dialog', { name: 'Log a tradition' });
+  const rows = await within(sheet).findAllByRole('button', { name: /Fountain Dip|Pass the Pickaxe/ });
+  expect(rows.map((row) => row.textContent)).toEqual(['Fountain Dip']);
+  await userEvent.click(rows[0]);
+
+  expect(screen.queryByRole('dialog', { name: 'Log a tradition' })).toBeNull();
+  const detail = await screen.findByRole('dialog', { name: 'Fountain Dip' });
+  expect(within(detail).getByRole('button', { name: 'Log it' })).toBeTruthy();
+});
+
+test('choosing in Log from Profile opens the tradition on Home', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain]];
+  renderAt('/profile');
+  await userEvent.click(await screen.findByRole('button', { name: 'Log' }));
+  const sheet = screen.getByRole('dialog', { name: 'Log a tradition' });
+  await userEvent.click(await within(sheet).findByRole('button', { name: 'Fountain Dip' }));
+
+  await expectPath('/home');
+  await screen.findByRole('dialog', { name: 'Fountain Dip' });
+});
+
+test('Log says when everything is done', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe]];
+  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
+  renderAt('/completed');
+  await userEvent.click(await screen.findByRole('button', { name: 'Log' }));
+
+  await within(screen.getByRole('dialog', { name: 'Log a tradition' })).findByText('Nothing left. All 1 done.');
+});
+
+test('an admin has no Log button', async () => {
+  signedIn = admin;
+  renderAt('/admin');
+  await screen.findByRole('navigation', { name: 'Main' });
+  expect(screen.queryByRole('button', { name: 'Log' })).toBeNull();
 });
 
 test('a signed-in student loading /profile stays there', async () => {

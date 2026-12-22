@@ -1,45 +1,13 @@
 import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import api, { photoUrl } from '../api';
 import DashboardShell from '../components/DashboardShell';
 import Dialog from '../components/Dialog';
-import { CheckIcon } from '../components/icons';
+import { CheckIcon, SearchIcon, SlidersIcon } from '../components/icons';
+import { TAG_LABELS, matches, tagNames } from '../traditions';
 import './Home.css';
 
-// Stored tag names stay as the API has them; this is how people read them. The order is the chips' order.
-const TAG_LABELS = {
-  oncampus: 'On campus',
-  offcampus: 'Off campus',
-  event: 'Events',
-  social: 'Social',
-  sports: 'Sports',
-  academic: 'Academic',
-  club: 'Clubs',
-  engagement: 'Engagement',
-  landmark: 'Landmarks',
-  food: 'Food',
-  datesensitive: 'Date sensitive',
-  misc: 'Other',
-};
-
-const tagNames = (tradition) => tradition.tags.map((t) => t.tag);
 const tagLine = (tradition) => tagNames(tradition).map((tag) => TAG_LABELS[tag]).join(' · ');
-
-// The same reduction the server applies, so "On campus", "on-campus" and "oncampus" are one term.
-const squash = (value) => value.toLowerCase().replace(/[\s_-]+/g, '');
-
-// The server's rules (controllers/traditions.js): any selected tag, AND a term found in the title or
-// description, or naming one of its tags. Here the term may also be the tag's label.
-function matches(tradition, term, selected) {
-  const names = tagNames(tradition);
-  if (selected.length > 0 && !selected.some((tag) => names.includes(tag))) return false;
-  if (!term) return true;
-
-  const lower = term.toLowerCase();
-  const asTag = squash(term);
-  return tradition.title.toLowerCase().includes(lower)
-    || tradition.description.toLowerCase().includes(lower)
-    || names.some((tag) => tag === asTag || squash(TAG_LABELS[tag]) === asTag);
-}
 
 function DoneMark() {
   return (
@@ -120,14 +88,34 @@ function TraditionDetail({ tradition, entry, onLogged }) {
   );
 }
 
+function Ring({ done, total }) {
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 68 68" aria-hidden="true">
+        <circle className="ring-track" cx="34" cy="34" r="30" />
+        {done > 0 && (
+          <circle className="ring-arc" cx="34" cy="34" r="30" pathLength="100" strokeDasharray={`${(done / total) * 100} 100`} />
+        )}
+      </svg>
+      <span aria-hidden="true">{done}/{total}</span>
+      <span className="visually-hidden">{done} of {total} done</span>
+    </div>
+  );
+}
+
 function Home() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchTags, setSearchTags] = useState([]);
+  const [view, setView] = useState('all');
+  const [filtering, setFiltering] = useState(false);
   // Both stay null until they answer, so nothing claims the list is empty or counts too early.
   const [traditions, setTraditions] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [entries, setEntries] = useState(null);
-  const [active, setActive] = useState(null);
+  const [picked, setPicked] = useState(null);
+  // The Log sheet in the shell sends a student here with the tradition they chose.
+  const { state } = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     api.get('/traditions')
@@ -155,76 +143,138 @@ function Home() {
     setSearchTags([]);
   };
 
+  const closeDetail = () => {
+    setPicked(null);
+    if (state?.log) navigate('/home', { replace: true });
+  };
+
   const term = searchTerm.trim();
-  const shown = traditions?.filter((tradition) => matches(tradition, term, searchTags));
+  const inView = (tradition) => view === 'all' || (view === 'done') === Boolean(entryFor(tradition));
+  const shown = traditions?.filter((tradition) => inView(tradition) && matches(tradition, term, searchTags));
   const listedTags = Object.keys(TAG_LABELS).filter((tag) => traditions?.some((t) => tagNames(t).includes(tag)));
+  const activeId = picked ?? state?.log;
+  const active = traditions?.find((t) => t.tradition_id === activeId);
+
   // The list holds active traditions only, so an entry for a retired one is not counted.
-  const done = traditions && entries && traditions.filter(entryFor).length;
+  const counted = traditions?.length > 0 && entries;
+  const total = traditions?.length;
+  const done = counted && traditions.filter(entryFor).length;
+  const views = [
+    ['all', 'All', total],
+    ['todo', 'To do', total - done],
+    ['done', 'Done', done],
+  ];
+
+  let empty = null;
+  if (term) empty = <>&quot;{term}&quot; not found.</>;
+  else if (searchTags.length > 0) empty = 'Nothing matches those tags.';
+  else if (view === 'done') empty = 'Nothing logged yet.';
+  else if (view === 'todo') empty = `Nothing left. All ${total} done.`;
 
   return (
     <DashboardShell>
       <header className="home-header">
-        <h1 className="home-title">Traditions</h1>
-        {traditions?.length > 0 && entries && (
-          <div className="home-progress">
-            <p>{done} of {traditions.length} done</p>
-            <span className="home-progress-bar" aria-hidden="true">
-              <span style={{ width: `${(done / traditions.length) * 100}%` }} />
-            </span>
+        <div className="home-heading">
+          <div>
+            <h1 className="home-title">Traditions</h1>
+            {counted && <p className="home-left">{done === total ? 'All done.' : `${total - done} to go`}</p>}
           </div>
-        )}
+          {counted && <Ring done={done} total={total} />}
+        </div>
+
+        <div className="home-search">
+          <SearchIcon />
+          <input
+            type="search"
+            aria-label="Search traditions"
+            placeholder="Search traditions"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <button
+            type="button"
+            className="home-filter"
+            aria-label={searchTags.length > 0 ? `Filter by tag, ${searchTags.length} selected` : 'Filter by tag'}
+            onClick={() => setFiltering(true)}
+          >
+            <SlidersIcon />
+            {searchTags.length > 0 && <span className="home-filter-count">{searchTags.length}</span>}
+          </button>
+        </div>
       </header>
 
-      <input
-        type="search"
-        className="home-search"
-        aria-label="Search traditions"
-        placeholder="Search"
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-      />
-      {listedTags.length > 0 && (
-        <div className="home-chips" role="group" aria-label="Filter by tag">
-          {listedTags.map((tag) => {
-            const pressed = searchTags.includes(tag);
-            return (
-              <button key={tag} type="button" className="chip" aria-pressed={pressed} onClick={() => toggleTag(tag)}>
-                <span className="chip-face">
-                  {pressed && <CheckIcon />}
-                  {TAG_LABELS[tag]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="home-views" role="radiogroup" aria-label="Show">
+        {views.map(([value, label, count]) => (
+          <label key={value}>
+            <input type="radio" name="view" checked={view === value} onChange={() => setView(value)} />
+            {label}{counted && ` ${count}`}
+          </label>
+        ))}
+      </div>
 
       {loadFailed && <p className="home-empty">Couldn&apos;t load the traditions.</p>}
       {traditions?.length === 0 && <p className="home-empty">No traditions available yet.</p>}
       {traditions?.length > 0 && shown.length === 0 && (
         <div className="home-empty">
-          <p>&quot;{term}&quot; not found.</p>
-          <button type="button" className="button button-quiet" onClick={clearFilters}>Clear filters</button>
+          <p>{empty}</p>
+          {(term || searchTags.length > 0) && (
+            <button type="button" className="button button-quiet" onClick={clearFilters}>Clear filters</button>
+          )}
         </div>
       )}
 
       <ul className="home-grid">
-        {shown?.map((item) => (
-          <li key={item.tradition_id}>
-            <button type="button" className="card" onClick={() => setActive(item)}>
-              <span className="card-photo">
-                <img src={item.image} alt="" loading="lazy" />
-                {entryFor(item) && <DoneMark />}
-              </span>
-              <span className="card-title">{item.title}</span>
-              <span className="card-tags">{tagLine(item)}</span>
-            </button>
-          </li>
-        ))}
+        {shown?.map((item) => {
+          const entry = entryFor(item);
+          return (
+            <li key={item.tradition_id}>
+              <button type="button" className="tile" onClick={() => setPicked(item.tradition_id)}>
+                <span className={entry ? 'tile-photo tile-done' : 'tile-photo'}>
+                  <img src={entry ? photoUrl(entry.photo, 'thumb') : item.image} alt="" loading="lazy" />
+                  {entry && (
+                    <span className="tile-badge">
+                      <CheckIcon />
+                      <span className="visually-hidden">Done</span>
+                    </span>
+                  )}
+                </span>
+                <span className="tile-title">{item.title}</span>
+                <span className="tile-line">
+                  {entry
+                    ? new Date(entry.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                    : TAG_LABELS[tagNames(item)[0]]}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
+      {filtering && (
+        <Dialog label="Filter by tag" onClose={() => setFiltering(false)}>
+          <div className="filter">
+            <h2 className="filter-title">Filter by tag</h2>
+            <div className="filter-tags">
+              {listedTags.map((tag) => {
+                const pressed = searchTags.includes(tag);
+                return (
+                  <button key={tag} type="button" className="filter-tag" aria-pressed={pressed} onClick={() => toggleTag(tag)}>
+                    {pressed && <CheckIcon />}
+                    {TAG_LABELS[tag]}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="filter-actions">
+              <button type="button" className="button button-quiet" onClick={() => setSearchTags([])}>Clear</button>
+              <button type="button" className="button" onClick={() => setFiltering(false)}>Show {shown?.length ?? 0}</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
       {active && (
-        <Dialog label={active.title} onClose={() => setActive(null)}>
+        <Dialog label={active.title} onClose={closeDetail}>
           <TraditionDetail
             tradition={active}
             entry={entryFor(active)}
