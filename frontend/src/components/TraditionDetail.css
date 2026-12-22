@@ -1,0 +1,108 @@
+.detail-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--color-line);
+}
+
+.detail {
+  padding: var(--space-5) var(--space-5) var(--space-6);
+}
+
+.detail-title {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.detail-tags {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+}
+
+.detail-description {
+  margin: var(--space-4) 0 0;
+  line-height: 1.6;
+}
+
+.detail-add {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.detail-entry {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-line);
+}
+
+.detail-entry-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+}
+
+.done-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 3px 10px 3px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-green);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.done-mark svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-gold);
+  stroke-width: 2.75;
+}
+
+.detail-photo {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.detail-note {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.detail-actions .button {
+  flex: 1 1 auto;
+  padding: 0 var(--space-4);
+}
+
+.detail-ask {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+.detail-remove {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+}
+
+.detail-remove.button-quiet {
+  background: var(--color-surface);
+  color: var(--color-danger);
+}

@@ -1,0 +1,269 @@
+.log-flow {
+  display: grid;
+  gap: var(--space-4);
+  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-5) var(--space-6);
+}
+
+.log-flow-title {
+  margin: 0 44px 0 0;
+  font-size: var(--text-xl);
+}
+
+.log-flow-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 50dvh;
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+}
+
+.log-flow-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.log-flow-actions .button {
+  padding: 0 var(--space-3);
+}
+
+/* The moment after: the whole window green at every width, closed only by Done or Escape. */
+.dialog:has(> .dialog-body > .moment) {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  border-radius: 0;
+  background: var(--color-green);
+  color: #fff;
+}
+
+.dialog:has(> .dialog-body > .moment) .dialog-close {
+  display: none;
+}
+
+.moment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100%;
+  padding: calc(var(--space-7) + env(safe-area-inset-top)) var(--space-5) var(--space-6);
+  text-align: center;
+}
+
+.moment-show {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.moment-photo {
+  width: 210px;
+  height: 210px;
+  margin-top: var(--space-6);
+  border-radius: 16px;
+  outline: 4px solid #fff;
+  object-fit: cover;
+  transform: rotate(-2deg);
+  animation: moment-photo 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.moment-tick {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  margin-top: -34px;
+  border-radius: 50%;
+  background: var(--color-green);
+  animation: moment-pop 0.3s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.moment-tick svg {
+  display: block;
+  fill: none;
+  stroke: var(--color-gold-light);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.moment-tick circle,
+.moment-tick path {
+  stroke-dasharray: 1 2;
+}
+
+/* Rotated so the circle draws clockwise from the top. */
+.moment-tick circle {
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: moment-draw 0.5s 0.5s ease-out both;
+}
+
+.moment-tick path {
+  animation: moment-draw 0.3s 0.95s ease-out both;
+}
+
+.moment-tick i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 14px;
+  margin: -7px 0 0 -2px;
+  border-radius: 2px;
+  background: var(--color-gold-light);
+  opacity: 0;
+  animation: moment-burst 0.5s 1.15s ease-out;
+}
+
+.moment-logged {
+  margin: var(--space-5) 0 0;
+  font-family: var(--font-display);
+  font-size: 2.625rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  animation: moment-rise 0.4s 1.15s ease-out both;
+}
+
+.moment-count {
+  margin: var(--space-2) 0 0;
+  color: var(--color-on-green-soft);
+  font-weight: 500;
+  /* Matches the rolling digit's box, so it sits on the line's baseline. */
+  line-height: 1;
+  animation: moment-rise 0.4s 1.3s ease-out both;
+}
+
+.moment-roll {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  color: var(--color-gold-light);
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: bottom;
+}
+
+.moment-roll b {
+  display: block;
+  font-weight: inherit;
+  transform: translateY(-1em);
+  animation: moment-roll 0.45s 1.9s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+
+.moment-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  max-width: 280px;
+  margin-top: var(--space-5);
+  animation: moment-rise 0.4s 1.45s ease-out both;
+}
+
+.moment-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-green-track);
+}
+
+.moment-dots .on,
+.moment-dots .new {
+  background: var(--color-gold-light);
+}
+
+.moment-dots .new {
+  animation: moment-fill 0.3s 2s ease-out both;
+}
+
+.moment-done {
+  width: 100%;
+  max-width: 360px;
+  min-height: 48px;
+  margin-top: auto;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-green);
+  font-weight: 700;
+  cursor: pointer;
+  animation: moment-rise 0.4s 2.2s ease-out both;
+}
+
+.moment-done:focus-visible {
+  outline-color: var(--color-gold-light);
+}
+
+@keyframes moment-photo {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-6deg);
+  }
+}
+
+@keyframes moment-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes moment-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes moment-burst {
+  from {
+    opacity: 1;
+    transform: rotate(var(--turn)) translateY(-42px) scaleY(0.3);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-68px);
+  }
+}
+
+@keyframes moment-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes moment-roll {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes moment-fill {
+  from {
+    background: var(--color-green-track);
+  }
+
+  50% {
+    transform: scale(1.7);
+  }
+}
+
+@media (min-width: 768px) {
+  .moment {
+    justify-content: center;
+  }
+
+  .moment-done {
+    margin-top: var(--space-7);
+  }
+}
+
+/* Every piece is styled in its end state; the animations only lead up to it. */
+@media (prefers-reduced-motion: reduce) {
+  .moment * {
+    animation: none;
+  }
+}

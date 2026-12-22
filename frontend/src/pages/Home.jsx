@@ -1,92 +1,12 @@
-import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
 import api, { photoUrl } from '../api';
 import DashboardShell from '../components/DashboardShell';
 import Dialog from '../components/Dialog';
+import LogFlow from '../components/LogFlow';
+import TraditionDetail from '../components/TraditionDetail';
 import { CheckIcon, SearchIcon, SlidersIcon } from '../components/icons';
 import { TAG_LABELS, matches, tagNames } from '../traditions';
 import './Home.css';
-
-const tagLine = (tradition) => tagNames(tradition).map((tag) => TAG_LABELS[tag]).join(' · ');
-
-function DoneMark() {
-  return (
-    <span className="done-mark">
-      <CheckIcon />
-      Done
-    </span>
-  );
-}
-
-function TraditionDetail({ tradition, entry, onLogged }) {
-  const [photo, setPhoto] = useState(null);
-  const [note, setNote] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleLog = async (e) => {
-    e.preventDefault();
-    if (!photo) {
-      setError('Add a photo.');
-      return;
-    }
-
-    setSubmitting(true);
-    setError('');
-
-    try {
-      const formData = new FormData();
-      formData.append('tradition_id', tradition.tradition_id);
-      formData.append('photo', photo);
-      formData.append('note', note);
-
-      const response = await api.post('/entries', formData);
-      onLogged(response.data.entry);
-    } catch (err) {
-      console.error('Error logging tradition:', err);
-      setError(err?.response?.data?.error || 'Could not log it. Try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <>
-      <img className="detail-banner" src={tradition.image} alt="" />
-      <div className="detail">
-        <h2 className="detail-title">{tradition.title}</h2>
-        <p className="detail-tags">{tagLine(tradition)}</p>
-        <p className="detail-description">{tradition.description}</p>
-
-        {entry ? (
-          <section className="detail-entry">
-            <p className="detail-entry-head">
-              <DoneMark />
-              {new Date(entry.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
-            </p>
-            <img className="detail-photo" src={photoUrl(entry.photo)} alt="Your photo" />
-            {entry.note && <p className="detail-note">{entry.note}</p>}
-          </section>
-        ) : (
-          <form className="detail-form" onSubmit={handleLog}>
-            <label className="field">
-              Photo
-              <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
-            </label>
-            <label className="field">
-              Note (optional)
-              <textarea rows={4} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-            </label>
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <button type="submit" className="button" disabled={submitting}>
-              {submitting ? 'Logging...' : 'Log it'}
-            </button>
-          </form>
-        )}
-      </div>
-    </>
-  );
-}
 
 function Ring({ done, total }) {
   return (
@@ -113,9 +33,7 @@ function Home() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [entries, setEntries] = useState(null);
   const [picked, setPicked] = useState(null);
-  // The Log sheet in the shell sends a student here with the tradition they chose.
-  const { state } = useLocation();
-  const navigate = useNavigate();
+  const [photo, setPhoto] = useState(null);
 
   useEffect(() => {
     api.get('/traditions')
@@ -126,11 +44,15 @@ function Home() {
       });
   }, []);
 
-  useEffect(() => {
+  const loadEntries = useCallback(() => {
     api.get('/entries')
       .then((response) => setEntries(response.data.entries))
       .catch((err) => console.error('Error fetching entries:', err));
   }, []);
+
+  useEffect(() => {
+    loadEntries();
+  }, [loadEntries]);
 
   const entryFor = (tradition) => entries?.find((e) => e.tradition_id === tradition.tradition_id);
 
@@ -143,17 +65,22 @@ function Home() {
     setSearchTags([]);
   };
 
-  const closeDetail = () => {
+  // Without the entry, another tab logged it first, so the list is read again.
+  const logged = (entry) => {
     setPicked(null);
-    if (state?.log) navigate('/home', { replace: true });
+    setPhoto(null);
+    if (entry) setEntries((prev) => [entry, ...(prev ?? [])]);
+    else loadEntries();
   };
+
+  const replaceEntry = (entry) => setEntries((prev) => prev.map((e) => (e.entry_id === entry.entry_id ? entry : e)));
+  const removeEntry = (entry) => setEntries((prev) => prev.filter((e) => e.entry_id !== entry.entry_id));
 
   const term = searchTerm.trim();
   const inView = (tradition) => view === 'all' || (view === 'done') === Boolean(entryFor(tradition));
   const shown = traditions?.filter((tradition) => inView(tradition) && matches(tradition, term, searchTags));
   const listedTags = Object.keys(TAG_LABELS).filter((tag) => traditions?.some((t) => tagNames(t).includes(tag)));
-  const activeId = picked ?? state?.log;
-  const active = traditions?.find((t) => t.tradition_id === activeId);
+  const active = traditions?.find((t) => t.tradition_id === picked);
 
   // The list holds active traditions only, so an entry for a retired one is not counted.
   const counted = traditions?.length > 0 && entries;
@@ -172,7 +99,7 @@ function Home() {
   else if (view === 'todo') empty = `Nothing left. All ${total} done.`;
 
   return (
-    <DashboardShell>
+    <DashboardShell onLogged={logged}>
       <header className="home-header">
         <div className="home-heading">
           <div>
@@ -274,13 +201,27 @@ function Home() {
       )}
 
       {active && (
-        <Dialog label={active.title} onClose={closeDetail}>
+        <Dialog label={active.title} onClose={() => setPicked(null)}>
           <TraditionDetail
             tradition={active}
             entry={entryFor(active)}
-            onLogged={(entry) => setEntries((prev) => [entry, ...(prev ?? [])])}
+            onPhoto={setPhoto}
+            onChange={replaceEntry}
+            onRemove={removeEntry}
           />
         </Dialog>
+      )}
+
+      {/* Beside the detail rather than inside it, so that closing the flow does not close the detail too. */}
+      {photo && (
+        <LogFlow
+          tradition={active}
+          photo={photo}
+          done={done}
+          total={total}
+          onLogged={logged}
+          onClose={() => setPhoto(null)}
+        />
       )}
     </DashboardShell>
   );

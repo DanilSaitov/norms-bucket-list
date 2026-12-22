@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import api from './api';
@@ -45,6 +45,8 @@ const pickaxeEntry = {
 let signedIn;
 let routes;
 let requests;
+// The bodies of the uploads a test chose to record.
+let sent;
 
 const defaultRoutes = {
   'get /auth/me': () => (signedIn ? [200, { user: signedIn }] : [401, { error: 'Not authenticated' }]),
@@ -65,16 +67,20 @@ HTMLDialogElement.prototype.close = function close() {
   this.open = false;
   this.dispatchEvent(new Event('close'));
 };
+// Nor object URLs.
+URL.createObjectURL = (file) => `blob:${file.name}`;
+URL.revokeObjectURL = () => {};
 
 beforeEach(() => {
   signedIn = null;
   routes = { ...defaultRoutes };
   requests = [];
+  sent = [];
 
   api.defaults.adapter = async (config) => {
     const key = `${config.method} ${config.url}`;
     requests.push(key);
-    const [status, data] = routes[key] ? await routes[key]() : [404, { error: 'Not found' }];
+    const [status, data] = routes[key] ? await routes[key](config) : [404, { error: 'Not found' }];
     const response = { status, data, statusText: '', headers: {}, config };
     if (status >= 400) {
       throw Object.assign(new Error(`Request failed with status code ${status}`), { config, response });
@@ -340,56 +346,270 @@ test('a tradition opens in a named dialog that closes with its button', async ()
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-test('logging a tradition with a photo marks it Done', async () => {
+const fountainEntry = { ...pickaxeEntry, entry_id: 8, tradition_id: fountain.tradition_id, photo: 'c3d4.webp' };
+const dip = new File(['photo'], 'dip.jpg', { type: 'image/jpeg' });
+
+// Entries the fake server holds; logging adds to them, so a page that loads afresh sees the new one.
+function serveEntries(entries) {
+  routes['get /entries'] = () => [200, { entries }];
+  routes['post /entries'] = (config) => {
+    sent.push(config.data);
+    entries = [fountainEntry, ...entries];
+    return [201, { entry: fountainEntry }];
+  };
+}
+
+async function logFromSheet() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Log' }));
+  const sheet = screen.getByRole('dialog', { name: 'Log a tradition' });
+  await userEvent.upload(await within(sheet).findByLabelText('Add photo for Fountain Dip'), dip);
+  return screen.getByRole('dialog', { name: 'Log Fountain Dip' });
+}
+
+async function expectLoggedOnHome() {
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  const tile = await screen.findByRole('button', { name: /Fountain Dip/ });
+  await waitFor(() => expect(tile.querySelector('img').getAttribute('src')).toBe('/api/photos/c3d4.webp?size=thumb'));
+  expect(screen.getByText('2 of 3 done')).toBeTruthy();
+  expect(screen.getByText('1 to go')).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Done 2' })).toBeTruthy();
+}
+
+test('Log lists only the traditions not done yet, and a chosen photo is confirmed, logged and celebrated', async () => {
   signedIn = student;
-  routes['get /traditions'] = () => [200, [fountain]];
-  routes['post /entries'] = () => [201, {
-    entry: { ...pickaxeEntry, entry_id: 8, tradition_id: fountain.tradition_id, photo: 'c3d4.webp' },
-  }];
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  serveEntries([pickaxeEntry]);
+  renderAt('/home');
+  await userEvent.click(await screen.findByRole('button', { name: 'Log' }));
+
+  const sheet = screen.getByRole('dialog', { name: 'Log a tradition' });
+  const rows = await within(sheet).findAllByLabelText(/^Add photo for/);
+  expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['Add photo for Fountain Dip', 'Add photo for Ride the Light Rail']);
+  await userEvent.upload(rows[0], dip);
+
+  const confirm = screen.getByRole('dialog', { name: 'Log Fountain Dip' });
+  expect(within(confirm).getByAltText('Your photo').getAttribute('src')).toBe('blob:dip.jpg');
+  expect(requests).not.toContain('post /entries');
+  await userEvent.type(within(confirm).getByLabelText('Note (optional)'), 'Cold.');
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Log it' }));
+
+  expect(sent[0].get('tradition_id')).toBe('2');
+  expect(sent[0].get('photo').name).toBe('dip.jpg');
+  expect(sent[0].get('note')).toBe('Cold.');
+  const moment = await screen.findByRole('dialog', { name: 'Logged. Tradition 2 of 3.' });
+  expect(within(moment).getByText('Logged.')).toBeTruthy();
+  await userEvent.click(within(moment).getByRole('button', { name: 'Done' }));
+
+  await expectLoggedOnHome();
+  expect(window.location.pathname).toBe('/home');
+});
+
+test('logging from the Log sheet on another page ends on Home with the tradition done', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  serveEntries([pickaxeEntry]);
+  renderAt('/profile');
+
+  const confirm = await logFromSheet();
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Log it' }));
+  const moment = await screen.findByRole('dialog', { name: 'Logged. Tradition 2 of 3.' });
+  await userEvent.click(within(moment).getByRole('button', { name: 'Done' }));
+
+  await expectPath('/home');
+  await expectLoggedOnHome();
+});
+
+test('a tradition not done is logged from its own Add photo', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  serveEntries([pickaxeEntry]);
   renderAt('/home');
   await userEvent.click(await screen.findByRole('button', { name: /Fountain Dip/ }));
 
-  const dialog = screen.getByRole('dialog', { name: 'Fountain Dip' });
-  const photo = new File(['photo'], 'dip.jpg', { type: 'image/jpeg' });
-  await userEvent.upload(within(dialog).getByLabelText('Photo'), photo);
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Log it' }));
+  const detail = screen.getByRole('dialog', { name: 'Fountain Dip' });
+  await userEvent.upload(within(detail).getByLabelText('Add photo for Fountain Dip'), dip);
+  const confirm = screen.getByRole('dialog', { name: 'Log Fountain Dip' });
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Log it' }));
+  const moment = await screen.findByRole('dialog', { name: 'Logged. Tradition 2 of 3.' });
+  await userEvent.click(within(moment).getByRole('button', { name: 'Done' }));
 
-  await within(dialog).findByText('Done');
-  expect(requests).toContain('post /entries');
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
-  expect(within(screen.getByRole('button', { name: /Fountain Dip/ })).getByText('Done')).toBeTruthy();
-  expect(screen.getByText('1 of 1 done')).toBeTruthy();
-  expect(screen.getByText('All done.')).toBeTruthy();
-  expect(screen.getByRole('radio', { name: 'Done 1' })).toBeTruthy();
+  await expectLoggedOnHome();
 });
 
-test('Log lists only the traditions not done yet and choosing one opens it on Home', async () => {
+test('closing the confirm step before logging goes back to the detail and sends nothing', async () => {
   signedIn = student;
-  routes['get /traditions'] = () => [200, [pickaxe, fountain]];
-  routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
+  routes['get /traditions'] = () => [200, [fountain]];
   renderAt('/home');
-  await userEvent.click(await screen.findByRole('button', { name: 'Log' }));
+  await userEvent.click(await screen.findByRole('button', { name: /Fountain Dip/ }));
+  await userEvent.upload(screen.getByLabelText('Add photo for Fountain Dip'), dip);
 
-  const sheet = screen.getByRole('dialog', { name: 'Log a tradition' });
-  const rows = await within(sheet).findAllByRole('button', { name: /Fountain Dip|Pass the Pickaxe/ });
-  expect(rows.map((row) => row.textContent)).toEqual(['Fountain Dip']);
-  await userEvent.click(rows[0]);
-
-  expect(screen.queryByRole('dialog', { name: 'Log a tradition' })).toBeNull();
-  const detail = await screen.findByRole('dialog', { name: 'Fountain Dip' });
-  expect(within(detail).getByRole('button', { name: 'Log it' })).toBeTruthy();
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Log Fountain Dip' })).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog', { name: 'Log Fountain Dip' })).toBeNull();
+  expect(screen.getByRole('dialog', { name: 'Fountain Dip' })).toBeTruthy();
+  expect(requests).not.toContain('post /entries');
 });
 
-test('choosing in Log from Profile opens the tradition on Home', async () => {
+test('a failed upload keeps the photo and note, and trying again logs it', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  serveEntries([pickaxeEntry]);
+  const succeed = routes['post /entries'];
+  routes['post /entries'] = () => [400, { error: 'That file is not a photo we can read. Use a JPEG or PNG.' }];
+  renderAt('/home');
+
+  const confirm = await logFromSheet();
+  await userEvent.type(within(confirm).getByLabelText('Note (optional)'), 'Cold.');
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Log it' }));
+
+  expect((await within(confirm).findByRole('alert')).textContent).toBe('That file is not a photo we can read. Use a JPEG or PNG.');
+  expect(within(confirm).getByAltText('Your photo').getAttribute('src')).toBe('blob:dip.jpg');
+  expect(within(confirm).getByLabelText('Note (optional)').value).toBe('Cold.');
+
+  routes['post /entries'] = succeed;
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Log it' }));
+  await screen.findByRole('dialog', { name: 'Logged. Tradition 2 of 3.' });
+  expect(sent[0].get('note')).toBe('Cold.');
+});
+
+test('the confirm step cannot be closed while the photo uploads', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  let answer;
+  routes['post /entries'] = () => new Promise((resolve) => {
+    answer = () => resolve([201, { entry: fountainEntry }]);
+  });
+  renderAt('/home');
+
+  const confirm = await logFromSheet();
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Log it' }));
+
+  expect(within(confirm).getByRole('button', { name: 'Logging...' }).disabled).toBe(true);
+  expect(within(confirm).getByRole('button', { name: 'Close' }).disabled).toBe(true);
+  // Escape: closedby where the browser knows it, and a refused cancel where it does not.
+  expect(confirm.getAttribute('closedby')).toBe('none');
+  expect(fireEvent(confirm, new Event('cancel', { cancelable: true }))).toBe(false);
+  await act(async () => answer());
+  await screen.findByRole('dialog', { name: 'Logged. Tradition 1 of 3.' });
+});
+
+test('when another tab logged it first, the confirm step says so and closing shows it done', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  serveEntries([pickaxeEntry]);
+  routes['post /entries'] = () => {
+    routes['get /entries'] = () => [200, { entries: [fountainEntry, pickaxeEntry] }];
+    return [409, { error: 'Already logged.' }];
+  };
+  renderAt('/home');
+
+  const confirm = await logFromSheet();
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Log it' }));
+
+  expect((await within(confirm).findByRole('alert')).textContent).toBe('Already logged.');
+  expect(within(confirm).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close']);
+  expect(within(confirm).queryByText('Choose another')).toBeNull();
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Close' }));
+
+  await expectLoggedOnHome();
+});
+
+async function openDone(entry) {
   signedIn = student;
   routes['get /traditions'] = () => [200, [pickaxe, fountain]];
-  renderAt('/profile');
-  await userEvent.click(await screen.findByRole('button', { name: 'Log' }));
-  const sheet = screen.getByRole('dialog', { name: 'Log a tradition' });
-  await userEvent.click(await within(sheet).findByRole('button', { name: 'Fountain Dip' }));
+  routes['get /entries'] = () => [200, { entries: [entry] }];
+  renderAt('/home');
+  await screen.findByText('1 of 2 done');
+  await userEvent.click(screen.getByRole('button', { name: /Pass the Pickaxe/ }));
+  return screen.getByRole('dialog', { name: 'Pass the Pickaxe' });
+}
 
-  await expectPath('/home');
-  await screen.findByRole('dialog', { name: 'Fountain Dip' });
+test('replacing the photo sends it at once and shows the new one', async () => {
+  routes['patch /entries/7'] = (config) => {
+    sent.push(config.data);
+    return [200, { entry: { ...pickaxeEntry, photo: 'e5f6.webp' } }];
+  };
+  const detail = await openDone(pickaxeEntry);
+
+  await userEvent.upload(within(detail).getByLabelText('Replace photo'), dip);
+
+  expect(sent[0].get('photo').name).toBe('dip.jpg');
+  expect(sent[0].has('note')).toBe(false);
+  await waitFor(() => expect(within(detail).getByAltText('Your photo').getAttribute('src')).toBe('/api/photos/e5f6.webp'));
+  expect(screen.queryByRole('dialog', { name: /^Logged/ })).toBeNull();
+  await userEvent.click(within(detail).getByRole('button', { name: 'Close' }));
+  const tile = screen.getByRole('button', { name: /Pass the Pickaxe/ });
+  expect(tile.querySelector('img').getAttribute('src')).toBe('/api/photos/e5f6.webp?size=thumb');
+});
+
+test('a failed replacement says why and keeps the old photo', async () => {
+  routes['patch /entries/7'] = () => [400, { error: 'That file is not a photo we can read. Use a JPEG or PNG.' }];
+  const detail = await openDone(pickaxeEntry);
+
+  await userEvent.upload(within(detail).getByLabelText('Replace photo'), dip);
+
+  expect((await within(detail).findByRole('alert')).textContent).toBe('That file is not a photo we can read. Use a JPEG or PNG.');
+  expect(within(detail).getByAltText('Your photo').getAttribute('src')).toBe('/api/photos/a1b2.webp');
+});
+
+test('the note can be edited and emptied', async () => {
+  routes['patch /entries/7'] = (config) => {
+    sent.push(config.data);
+    return [200, { entry: { ...pickaxeEntry, note: config.data.get('note') || null } }];
+  };
+  const detail = await openDone({ ...pickaxeEntry, note: 'Cold.' });
+  expect(within(detail).getByText('Cold.')).toBeTruthy();
+
+  await userEvent.click(within(detail).getByRole('button', { name: 'Edit note' }));
+  const note = within(detail).getByLabelText('Note');
+  expect(note.value).toBe('Cold.');
+  await userEvent.clear(note);
+  await userEvent.type(note, 'Freezing.');
+  await userEvent.click(within(detail).getByRole('button', { name: 'Save' }));
+
+  expect(await within(detail).findByText('Freezing.')).toBeTruthy();
+  expect(sent[0].get('note')).toBe('Freezing.');
+  expect(sent[0].has('photo')).toBe(false);
+
+  await userEvent.click(within(detail).getByRole('button', { name: 'Edit note' }));
+  await userEvent.clear(within(detail).getByLabelText('Note'));
+  await userEvent.click(within(detail).getByRole('button', { name: 'Save' }));
+
+  await within(detail).findByRole('button', { name: 'Add a note' });
+  expect(sent[1].get('note')).toBe('');
+  expect(within(detail).queryByText('Freezing.')).toBeNull();
+});
+
+test('Cancel leaves the note as it was', async () => {
+  const detail = await openDone(pickaxeEntry);
+
+  await userEvent.click(within(detail).getByRole('button', { name: 'Add a note' }));
+  await userEvent.type(within(detail).getByLabelText('Note'), 'Cold.');
+  await userEvent.click(within(detail).getByRole('button', { name: 'Cancel' }));
+
+  expect(within(detail).queryByLabelText('Note')).toBeNull();
+  expect(within(detail).queryByText('Cold.')).toBeNull();
+  expect(requests.some((r) => r.startsWith('patch'))).toBe(false);
+});
+
+test('Remove asks first; Keep keeps the entry and Remove deletes it', async () => {
+  routes['delete /entries/7'] = () => [204, ''];
+  const detail = await openDone(pickaxeEntry);
+
+  await userEvent.click(within(detail).getByRole('button', { name: 'Remove' }));
+  expect(within(detail).getByText('Remove this entry? The photo is deleted.')).toBeTruthy();
+  await userEvent.click(within(detail).getByRole('button', { name: 'Keep' }));
+  expect(within(detail).queryByText('Remove this entry? The photo is deleted.')).toBeNull();
+  expect(requests).not.toContain('delete /entries/7');
+
+  await userEvent.click(within(detail).getByRole('button', { name: 'Remove' }));
+  await userEvent.click(within(detail).getByRole('button', { name: 'Remove' }));
+
+  await within(detail).findByLabelText('Add photo for Pass the Pickaxe');
+  expect(requests).toContain('delete /entries/7');
+  expect(screen.getByText('0 of 2 done')).toBeTruthy();
+  await userEvent.click(within(detail).getByRole('button', { name: 'Close' }));
+  const tile = screen.getByRole('button', { name: /Pass the Pickaxe/ });
+  expect(tile.querySelector('img').getAttribute('src')).toBe(pickaxe.image);
 });
 
 test('Log says when everything is done', async () => {

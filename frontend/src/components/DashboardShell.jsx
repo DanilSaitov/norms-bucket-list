@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useSession } from '../session';
 import LogSheet from './LogSheet';
 import { CameraIcon, ChecklistIcon, CompletedIcon, HomeIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
@@ -20,8 +20,11 @@ const adminTabs = [
   { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
 ];
 
-function DashboardShell({ children }) {
+// Home passes onLogged to take in an entry logged from the Log sheet; any other page goes to Home, which
+// loads it fresh.
+function DashboardShell({ children, onLogged }) {
   const { user } = useSession();
+  const navigate = useNavigate();
   const [logging, setLogging] = useState(false);
   const student = user.role !== 'admin';
 
@@ -46,7 +49,16 @@ function DashboardShell({ children }) {
         </nav>
       </header>
       <main className="shell-main">{children}</main>
-      {logging && <LogSheet onClose={() => setLogging(false)} />}
+      {logging && (
+        <LogSheet
+          onClose={() => setLogging(false)}
+          onLogged={(entry) => {
+            setLogging(false);
+            if (onLogged) onLogged(entry);
+            else navigate('/home');
+          }}
+        />
+      )}
     </>
   );
 }
