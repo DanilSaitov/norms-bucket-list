@@ -61,7 +61,7 @@ Picked by Danil on 2026-12-22 from three rounds of still mock-ups, after finding
 - **Search** is a white field inside the header, with a filter button at its right end that opens the tags. The sideways-scrolling chip row goes; Danil found it unclear that it scrolled.
 - **All / To do / Done** as a three-part switch with counts, under the header.
 - **Tiles.** Two columns on a phone, three on a tablet, four in a centred column on a computer. Photo 4:3, the title under it in sentence case at full length, then one small line (first tag, or the date it was done). Not done: the banner in grey. Done: the student's own photo in colour, a green outline and a green badge with a gold check.
-- **Bottom bar** with a raised round green camera button, "Log", in the middle of the four tabs. On a computer the tabs run along a white top bar and Log is a green pill button at the right.
+- **Bottom bar** with Log in the middle. (Its look changed later; see "Page colour and the bar".)
 - **Log** opens a sheet, "Log a tradition / Which one did you do?": a search box and the not-done traditions; choosing one opens the camera (a file picker on a computer). Logging from a tradition's own screen stays.
 - **After logging**, about two seconds on a green screen: the photo drops in slightly tilted, a gold check draws itself inside a circle and a short burst of gold dashes flies out around that circle, "Logged.", the count rolls ("Tradition 8 of 18"), one more of 18 dots fills, then a "Done" button. Danil asked for this to feel rewarding and chose this one of four animated mock-ups (2026-12-22), adding the burst from another. People who ask their device for less motion get the end state without the movement.
 - **Type.** A condensed heavy face for headings and titles (Archivo in the mock-ups) and Inter for everything else, both served by the app itself, not fetched from a font service.
@@ -79,7 +79,12 @@ The same flat-row style applies to any list of options or actions elsewhere in t
 
 ## Page colour and the bar
 
-Chosen by Danil on 2026-12-22, after the profile was rebuilt: the page is white, not cream; "it looks more clean". The bar is the same white and is set apart by a thin line and a soft but definite shadow (option W1-A of six he compared; he passed over a crisp line alone, a green edge, a tinted bar, a green bar and a raised rounded sheet). The current tab has a pale green pill behind its icon (W1-E, which he asked to add to W1-A). This is the one place a shadow is used. It supersedes "flat" for the bar only: no other shadows, no blur.
+Settled by Danil on 2026-12-22 over three looks at the real app and mock-ups.
+
+- The page is white, not cream: "it looks more clean".
+- The bar is the light grey of the All / To do / Done track, with a thin line where it meets the page. No shadow. He first chose a white bar with a shadow, saw it built, and did not like it. The design has no shadows except the faint one on the switch's selected part.
+- The current tab has a pale green pill behind its icon.
+- Log is an ordinary tab: an outline camera icon and a label, like the other two. The raised green circle from the first mock-ups "sticks out like a sore thumb" once built. He also passed over a flush green pill and a smaller circle.
 
 ## Screens the design must cover
 
