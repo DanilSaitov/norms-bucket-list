@@ -78,7 +78,9 @@ Read before working:
 - The owner often has the API (port 3000) and frontend (port 5173) dev servers already running. Do not start a second copy or kill his.
 
 ## Git
-- Work on the `overhaul` branch only. Never commit to or merge into `main`; never push.
+- Work on the `overhaul` branch only. Never commit to, merge into or push `main`; the lead recommends when, the owner decides.
+- The lead pushes `overhaul` to GitHub (a public repository) once the owner has approved a stage, and tags it `stage-<task>` so stages can be compared and returned to. Nothing unapproved is pushed. The developer agent never pushes.
+- A task's commit message says what changed, why, what was checked and what was left.
 - The developer agent does not commit. The lead commits after review.
 - Don't commit `.env`, `.claude/settings.local.json`, or anything a user uploaded.
 

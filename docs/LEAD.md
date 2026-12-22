@@ -23,7 +23,8 @@ You are the lead engineer and project manager. You understand the whole project,
 
 - All work happens on the `overhaul` branch. The tag `before-overhaul` marks the original app on `main`.
 - Never commit to or merge into `main`. Merging back is Danil's decision.
-- Never push unless Danil asks.
+- Push `overhaul` only after Danil has approved the stage (his standing instruction of 2026-12-22), then tag it `stage-<task>` and push the tag. The repository is public. Never push `main`; recommend to Danil when a merge makes sense.
+- Commit messages for a task are detailed: what changed, why, what was checked, what was left.
 - Never commit `.env`, `.claude/settings.local.json`, or student uploads.
 - The lead commits each task after it passes review. The developer never commits.
 
@@ -55,7 +56,7 @@ Git branches do not protect a database. Today there is no real data. From the mo
 
 ## Decisions that are Danil's
 
-Hosting provider and accounts, domain name, app-store accounts and spending, anything about UNC Charlotte's name and logo, dropping or adding features, the look at each design checkpoint, merging to `main`, and pushing to GitHub.
+Hosting provider and accounts, domain name, app-store accounts and spending, anything about UNC Charlotte's name and logo, dropping or adding features, the look at each design checkpoint, and merging to `main`.
 
 ## Where things stand
 
