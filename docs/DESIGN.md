@@ -66,6 +66,17 @@ Picked by Danil on 2026-12-22 from three rounds of still mock-ups, after finding
 - **After logging**, about two seconds on a green screen: the photo drops in slightly tilted, a gold check draws itself inside a circle and a short burst of gold dashes flies out around that circle, "Logged.", the count rolls ("Tradition 8 of 18"), one more of 18 dots fills, then a "Done" button. Danil asked for this to feel rewarding and chose this one of four animated mock-ups (2026-12-22), adding the burst from another. People who ask their device for less motion get the end state without the movement.
 - **Type.** A condensed heavy face for headings and titles (Archivo in the mock-ups) and Inter for everything else, both served by the app itself, not fetched from a font service.
 
+## Profile
+
+Danil rejected the first build of the profile on 2026-12-22 and chose this from mock-ups. He looked at how Strava, Airbnb, Instagram and the iPhone's own settings do it.
+
+- The profile fits one phone screen and never grows. The photo grid is not on it: "once people complete a lot of traditions, it will take too much space".
+- No white box floating on the page colour for options; he finds it unprofessional. Options are flat rows on the page colour with a hairline under each, a small green icon, a grey chevron, and small grey group labels: Your traditions, Account, Help us.
+- The numbers are one thin line under the name, not a block: "7 done · 11 to go · started Sep 2026". He chose "started" over "first one", which he found unclear.
+- Each row opens its own full screen with a back arrow and a title, not a pop-up: Photos (a grid grouped by month), a photo (large, with replace, note and remove as rows), Edit details, Change password.
+
+The same flat-row style applies to any list of options or actions elsewhere in the app.
+
 ## Screens the design must cover
 
 Traditions list (home), tradition detail, log flow (camera-first, minimal taps), completion moment, profile with progress, and a short token set (colours, type scale, spacing, radii).
