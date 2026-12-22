@@ -53,6 +53,19 @@ From Danil's look at it on a phone-sized screen, 2026-12-07. The new screens are
 - The signed-in home page is clunky. It should feel like a mobile app: a bar of icons at the bottom, replacing the top bar with the menu button, avatar and logo.
 - White tradition cards on a white page look bad. Cards need to stand apart from the background.
 
+## Chosen direction: "Collection" (B1)
+
+Picked by Danil on 2026-12-22 from three rounds of still mock-ups, after finding the first build "better, but basic". The last round is kept in `docs/design-options.html` until the screens exist. Where this section and the ones above disagree, this one wins.
+
+- **Header.** A flat green block: "Traditions" in a condensed, heavy, upper-case face, "11 to go" under it, and a gold ring holding "7/18". This is the one progress display on the screen.
+- **Search** is a white field inside the header, with a filter button at its right end that opens the tags. The sideways-scrolling chip row goes; Danil found it unclear that it scrolled.
+- **All / To do / Done** as a three-part switch with counts, under the header.
+- **Tiles.** Two columns on a phone, three on a tablet, four in a centred column on a computer. Photo 4:3, the title under it in sentence case at full length, then one small line (first tag, or the date it was done). Not done: the banner in grey. Done: the student's own photo in colour, a green outline and a green badge with a gold check.
+- **Bottom bar** with a raised round green camera button, "Log", in the middle of the four tabs. On a computer the tabs run along a white top bar and Log is a green pill button at the right.
+- **Log** opens a sheet, "Log a tradition / Which one did you do?": a search box and the not-done traditions; choosing one opens the camera (a file picker on a computer). Logging from a tradition's own screen stays.
+- **After logging**, about two seconds on a green screen: the photo drops in slightly tilted, a gold check draws itself, "Logged.", the count rolls ("Tradition 8 of 18"), one more of 18 dots fills, then a "Done" button. Danil asked for this to feel rewarding. People who ask their device for less motion get the end state without the movement.
+- **Type.** A condensed heavy face for headings and titles (Archivo in the mock-ups) and Inter for everything else, both served by the app itself, not fetched from a font service.
+
 ## Screens the design must cover
 
 Traditions list (home), tradition detail, log flow (camera-first, minimal taps), completion moment, profile with progress, and a short token set (colours, type scale, spacing, radii).
