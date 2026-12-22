@@ -79,7 +79,7 @@ The same flat-row style applies to any list of options or actions elsewhere in t
 
 ## Page colour and the bar
 
-Chosen by Danil on 2026-12-22, after the profile was rebuilt: the page is white, not cream; "it looks more clean". The bar is the same white and is set apart by a thin line and a soft but definite shadow (option W1-A of six he compared; he passed over a crisp line alone, a green edge, a tinted bar, a green bar and a raised rounded sheet). This is the one place a shadow is used. It supersedes "flat" for the bar only: no other shadows, no blur.
+Chosen by Danil on 2026-12-22, after the profile was rebuilt: the page is white, not cream; "it looks more clean". The bar is the same white and is set apart by a thin line and a soft but definite shadow (option W1-A of six he compared; he passed over a crisp line alone, a green edge, a tinted bar, a green bar and a raised rounded sheet). The current tab has a pale green pill behind its icon (W1-E, which he asked to add to W1-A). This is the one place a shadow is used. It supersedes "flat" for the bar only: no other shadows, no blur.
 
 ## Screens the design must cover
 
