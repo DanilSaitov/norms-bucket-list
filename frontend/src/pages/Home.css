@@ -8,17 +8,7 @@
 }
 
 .home-header {
-  margin-top: calc(-1 * (var(--space-5) + env(safe-area-inset-top)));
-  padding: calc(var(--space-5) + env(safe-area-inset-top)) 0 var(--space-4);
-  background: var(--color-green);
-  color: #fff;
-  /* Paints the green out to both edges of the window without making the page wider. */
-  box-shadow: 0 0 0 100vmax var(--color-green);
-  clip-path: inset(0 -100vmax);
-}
-
-.home-header :focus-visible {
-  outline-color: var(--color-gold-light);
+  padding-bottom: var(--space-4);
 }
 
 .home-heading {
@@ -329,8 +319,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    margin-top: calc(-1 * var(--space-6));
-    padding-top: var(--space-5);
   }
 
   .home-heading {

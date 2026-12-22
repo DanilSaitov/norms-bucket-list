@@ -9,7 +9,6 @@ import Signup from './pages/Signup';
 import Home from './pages/Home';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
-import CompletedTraditions from './pages/CompletedTraditions';
 import StaffDashboard from './pages/StaffDashboard';
 import Feedback from './pages/Feedback';
 import AdminFeedback from './pages/AdminFeedback';
@@ -46,7 +45,6 @@ function App() {
 
           <Route element={<Guard role="student" />}>
             <Route path="/home" element={<Home />} />
-            <Route path="/completed" element={<CompletedTraditions />} />
             <Route path="/feedback" element={<Feedback />} />
           </Route>
 

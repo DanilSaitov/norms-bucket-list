@@ -5,7 +5,7 @@ import PhotoPicker from './PhotoPicker';
 import { CameraIcon, CheckIcon } from './icons';
 import './TraditionDetail.css';
 
-function Entry({ entry, onChange, onRemove }) {
+export function Entry({ entry, onChange, onRemove }) {
   // 'photo', 'note' or 'remove' while that request is out.
   const [saving, setSaving] = useState(null);
   const [draft, setDraft] = useState(null);

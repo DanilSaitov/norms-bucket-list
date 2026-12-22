@@ -125,6 +125,28 @@ textarea {
   white-space: nowrap;
 }
 
+/* The flat green block at the top of Home and Profile. It pulls up over the main area's top padding and
+   paints the green out to both edges of the window without making the page wider. */
+.page-header {
+  margin-top: calc(-1 * (var(--space-5) + env(safe-area-inset-top)));
+  padding-top: calc(var(--space-5) + env(safe-area-inset-top));
+  background: var(--color-green);
+  color: #fff;
+  box-shadow: 0 0 0 100vmax var(--color-green);
+  clip-path: inset(0 -100vmax);
+}
+
+.page-header :focus-visible {
+  outline-color: var(--color-gold-light);
+}
+
+@media (min-width: 768px) {
+  .page-header {
+    margin-top: calc(-1 * var(--space-6));
+    padding-top: var(--space-5);
+  }
+}
+
 .loading {
   padding: var(--space-7) var(--space-4);
   text-align: center;

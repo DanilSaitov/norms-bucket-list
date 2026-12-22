@@ -54,7 +54,7 @@
   outline-offset: -4px;
 }
 
-.shell-tab:nth-child(n + 3) {
+.shell-tab:nth-child(n + 2) {
   order: 2;
 }
 
@@ -133,7 +133,7 @@
     font-size: var(--text-sm);
   }
 
-  .shell-tab:nth-child(n + 3),
+  .shell-tab:nth-child(n + 2),
   .shell-log {
     order: 0;
   }

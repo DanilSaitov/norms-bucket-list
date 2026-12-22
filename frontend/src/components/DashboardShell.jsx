@@ -2,13 +2,11 @@ import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useSession } from '../session';
 import LogSheet from './LogSheet';
-import { CameraIcon, ChecklistIcon, CompletedIcon, HomeIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
+import { CameraIcon, ChecklistIcon, HomeIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
 import './DashboardShell.css';
 
 const studentTabs = [
   { to: '/home', label: 'Traditions', icon: <ChecklistIcon /> },
-  { to: '/completed', label: 'Completed', icon: <CompletedIcon /> },
-  { to: '/suggest', label: 'Suggest', icon: <IdeaIcon /> },
   { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
 ];
 

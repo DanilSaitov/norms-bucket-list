@@ -100,7 +100,7 @@ function Home() {
 
   return (
     <DashboardShell onLogged={logged}>
-      <header className="home-header">
+      <header className="page-header home-header">
         <div className="home-heading">
           <div>
             <h1 className="home-title">Traditions</h1>
