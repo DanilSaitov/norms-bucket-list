@@ -9,6 +9,8 @@ import Signup from './pages/Signup';
 import Home from './pages/Home';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
+import Photos, { Photo } from './pages/Photos';
+import EditDetails, { ChangePassword } from './pages/Account';
 import StaffDashboard from './pages/StaffDashboard';
 import Feedback from './pages/Feedback';
 import AdminFeedback from './pages/AdminFeedback';
@@ -46,10 +48,14 @@ function App() {
           <Route element={<Guard role="student" />}>
             <Route path="/home" element={<Home />} />
             <Route path="/feedback" element={<Feedback />} />
+            <Route path="/profile/photos" element={<Photos />} />
+            <Route path="/profile/photos/:entryId" element={<Photo />} />
           </Route>
 
           <Route element={<Guard />}>
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/details" element={<EditDetails />} />
+            <Route path="/profile/password" element={<ChangePassword />} />
             <Route path="/suggest" element={<SuggestTradition />} />
           </Route>
 

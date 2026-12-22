@@ -1,0 +1,36 @@
+.screen-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+}
+
+/* Pulled left so the arrow, not its target, lines up with the content. */
+.screen-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+}
+
+.screen-back[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.screen-title {
+  margin: 0;
+  color: var(--color-green);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.screen-title:focus {
+  outline: none;
+}

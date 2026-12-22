@@ -667,52 +667,80 @@ test('a data request answering 401 for an expired session ends on login', async 
 async function openPassword() {
   signedIn = student;
   renderAt('/profile');
-  await userEvent.click(await screen.findByRole('button', { name: 'Change password' }));
-  return screen.getByRole('dialog', { name: 'Change password' });
+  await userEvent.click(await screen.findByRole('link', { name: 'Change password' }));
+  await screen.findByRole('heading', { name: 'Change password' });
+  expect(window.location.pathname).toBe('/profile/password');
 }
 
-async function fillPassword(dialog, current, next, confirm) {
-  await userEvent.type(within(dialog).getByLabelText('Current password'), current);
-  await userEvent.type(within(dialog).getByLabelText('New password'), next);
-  await userEvent.type(within(dialog).getByLabelText('Confirm new password'), confirm);
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Change password' }));
+async function fillPassword(current, next, confirm) {
+  await userEvent.type(screen.getByLabelText('Current password'), current);
+  await userEvent.type(screen.getByLabelText('New password'), next);
+  await userEvent.type(screen.getByLabelText('Confirm new password'), confirm);
+  await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
 }
 
 test('a wrong current password shows the message and stays signed in', async () => {
   routes['patch /auth/password'] = () => [401, { error: 'Current password is incorrect' }];
-  const dialog = await openPassword();
+  await openPassword();
 
-  await fillPassword(dialog, 'wrong-password', 'new-password', 'new-password');
+  await fillPassword('wrong-password', 'new-password', 'new-password');
 
-  expect((await within(dialog).findByRole('alert')).textContent).toBe('Current password is incorrect');
-  await waitFor(() => expect(requests.filter((r) => r === 'get /auth/me')).toHaveLength(2));
-  expect(window.location.pathname).toBe('/profile');
-  expect(screen.getByRole('heading', { name: 'Sam Lee' })).toBeTruthy();
+  expect((await screen.findByRole('alert')).textContent).toBe('Current password is incorrect');
+  // Read on load, on moving to the screen, and again after the 401.
+  await waitFor(() => expect(requests.filter((r) => r === 'get /auth/me')).toHaveLength(3));
+  expect(window.location.pathname).toBe('/profile/password');
+  expect(screen.getByRole('heading', { name: 'Change password' })).toBeTruthy();
 });
 
 test('new passwords that differ are caught before sending', async () => {
-  const dialog = await openPassword();
+  await openPassword();
 
-  await fillPassword(dialog, 'old-password', 'new-password', 'new-passwork');
+  await fillPassword('old-password', 'new-password', 'new-passwork');
 
-  expect(within(dialog).getByRole('alert').textContent).toBe("Passwords don't match.");
+  expect(screen.getByRole('alert').textContent).toBe("Passwords don't match.");
   expect(requests.some((r) => r.startsWith('patch'))).toBe(false);
 });
 
-test('a changed password says so and clears the fields', async () => {
+test('a changed password says so on the screen and clears the fields', async () => {
   routes['patch /auth/password'] = (config) => {
     sent.push(JSON.parse(config.data));
     return [200, { message: 'Password updated successfully' }];
   };
-  const dialog = await openPassword();
+  await openPassword();
 
-  await fillPassword(dialog, 'old-password', 'new-password', 'new-password');
+  await fillPassword('old-password', 'new-password', 'new-password');
 
-  expect((await within(dialog).findByRole('status')).textContent).toBe('Password changed. Other devices are signed out.');
+  expect((await screen.findByRole('status')).textContent).toBe('Password changed. Other devices are signed out.');
+  expect(window.location.pathname).toBe('/profile/password');
   expect(sent[0]).toEqual({ current_password: 'old-password', new_password: 'new-password' });
   for (const label of ['Current password', 'New password', 'Confirm new password']) {
-    expect(within(dialog).getByLabelText(label).value).toBe('');
+    expect(screen.getByLabelText(label).value).toBe('');
   }
+});
+
+test('while the password change is out, the form and the back arrow are disabled', async () => {
+  let answer;
+  routes['patch /auth/password'] = () => new Promise((resolve) => {
+    answer = () => resolve([200, { message: 'Password updated successfully' }]);
+  });
+  await openPassword();
+
+  await fillPassword('old-password', 'new-password', 'new-password');
+
+  const back = screen.getByRole('link', { name: 'Back' });
+  expect(back.getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByLabelText('Current password').disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Changing...' }).disabled).toBe(true);
+  expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(true);
+  await userEvent.click(back);
+  expect(window.location.pathname).toBe('/profile/password');
+
+  await act(async () => answer());
+  await screen.findByRole('status');
+  expect(back.getAttribute('aria-disabled')).toBeNull();
+  expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(false);
+  await userEvent.click(back);
+  await expectPath('/profile');
 });
 
 test('moving to another signed-in page re-reads the session without a loading screen', async () => {
@@ -768,19 +796,10 @@ test('a profile save answering 401 for an expired session ends on login', async 
     signedIn = null;
     return [401, { error: 'Not authenticated' }];
   };
-  renderAt('/profile');
-  await userEvent.click(await screen.findByRole('button', { name: 'Edit details' }));
-  await userEvent.type(screen.getByLabelText('First name'), 'my');
+  renderAt('/profile/details');
+  await userEvent.type(await screen.findByLabelText('First name'), 'my');
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
   await expectPath('/login');
-});
-
-test('Profile says when the photos could not load and keeps the account rows', async () => {
-  signedIn = student;
-  routes['get /entries'] = () => [500, { error: 'Server error' }];
-  renderAt('/profile');
-  await screen.findByText("Couldn't load your photos.");
-  expect(screen.getByRole('button', { name: 'Edit details' })).toBeTruthy();
 });
 
 const dipEntry = {
@@ -796,18 +815,30 @@ const retiredEntry = {
   created_at: '2026-09-03T12:00:00.000Z',
   tradition: { title: 'Old Tradition', image: '/uploads/traditions/old.webp' },
 };
+const railEntry = {
+  ...pickaxeEntry,
+  entry_id: 10,
+  tradition_id: lightRail.tradition_id,
+  photo: 'i9j0.webp',
+  created_at: '2026-11-20T12:00:00.000Z',
+  tradition: { title: lightRail.title, image: lightRail.image },
+};
 
-// The grid's buttons on Profile, by name, in order.
-function photos() {
-  return [...document.querySelectorAll('.profile-grid button')].map((button) => button.getAttribute('aria-label'));
-}
-
-async function openProfile(entries) {
+function serveCollection(entries) {
   signedIn = student;
   routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
   routes['get /entries'] = () => [200, { entries }];
+}
+
+async function openProfile(entries) {
+  serveCollection(entries);
   renderAt('/profile');
   await screen.findByRole('heading', { name: 'Sam Lee' });
+}
+
+// The groups and rows on Profile, in order.
+function profileRows() {
+  return [...document.querySelectorAll('.group-label, .row')].map((el) => el.textContent);
 }
 
 test('the profile header shows the name, the username and the class', async () => {
@@ -816,190 +847,22 @@ test('the profile header shows the name, the username and the class', async () =
   expect(screen.getByText('SL')).toBeTruthy();
 });
 
-test('with nothing logged, Profile says so and shows no photos', async () => {
+test('a student\'s profile has the groups and rows, each leading to its screen', async () => {
   await openProfile([]);
-  await screen.findByText('Nothing logged yet.');
-  expect(screen.getByText('No photos yet. Log a tradition and it shows up here.')).toBeTruthy();
-  expect(photos()).toEqual([]);
+  await waitFor(() => expect(screen.getByRole('link', { name: /^Photos/ }).textContent).toBe('Photos0'));
+
+  expect(profileRows()).toEqual([
+    'Your traditions', 'Photos0',
+    'Account', 'Edit details', 'Change password',
+    'Help us', 'Suggest a tradition', 'Send feedback',
+    'Log out',
+  ]);
+  const hrefs = [...document.querySelectorAll('a.row')].map((link) => link.getAttribute('href'));
+  expect(hrefs).toEqual(['/profile/photos', '/profile/details', '/profile/password', '/suggest', '/feedback']);
+  expect(document.querySelector('.profile-stack')).toBeNull();
 });
 
-test('Profile counts active traditions and shows every photo, newest first', async () => {
-  await openProfile([dipEntry, pickaxeEntry, retiredEntry]);
-
-  await screen.findByText('2 of 3 done · first one Sep 3, 2026');
-  expect(photos()).toEqual(['Fountain Dip, Oct 5', 'Pass the Pickaxe, Oct 1', 'Old Tradition, Sep 3']);
-  const first = screen.getByRole('button', { name: 'Fountain Dip, Oct 5' });
-  expect(first.querySelector('img').getAttribute('src')).toBe('/api/photos/c3d4.webp?size=thumb');
-});
-
-test('a photo opens with its title, date, note and actions', async () => {
-  await openProfile([dipEntry, { ...pickaxeEntry, note: 'Cold.' }]);
-  await userEvent.click(await screen.findByRole('button', { name: 'Pass the Pickaxe, Oct 1' }));
-
-  const dialog = screen.getByRole('dialog', { name: 'Pass the Pickaxe' });
-  expect(within(dialog).getByRole('heading', { name: 'Pass the Pickaxe' })).toBeTruthy();
-  expect(within(dialog).getByAltText('Your photo').getAttribute('src')).toBe('/api/photos/a1b2.webp');
-  expect(within(dialog).getByText('Oct 1, 2026')).toBeTruthy();
-  expect(within(dialog).getByText('Cold.')).toBeTruthy();
-  expect(within(dialog).getByLabelText('Replace photo')).toBeTruthy();
-  expect(within(dialog).getByRole('button', { name: 'Edit note' })).toBeTruthy();
-  expect(within(dialog).getByRole('button', { name: 'Remove' })).toBeTruthy();
-});
-
-test('a replaced photo shows in the grid', async () => {
-  routes['patch /entries/7'] = () => [200, { entry: { ...pickaxeEntry, photo: 'e5f6.webp' } }];
-  await openProfile([dipEntry, pickaxeEntry]);
-  await userEvent.click(await screen.findByRole('button', { name: 'Pass the Pickaxe, Oct 1' }));
-
-  const dialog = screen.getByRole('dialog', { name: 'Pass the Pickaxe' });
-  await userEvent.upload(within(dialog).getByLabelText('Replace photo'), dip);
-  await waitFor(() => expect(within(dialog).getByAltText('Your photo').getAttribute('src')).toBe('/api/photos/e5f6.webp'));
-
-  const tile = screen.getByRole('button', { name: 'Pass the Pickaxe, Oct 1', hidden: true });
-  expect(tile.querySelector('img').getAttribute('src')).toBe('/api/photos/e5f6.webp?size=thumb');
-});
-
-test('removing a photo from Profile closes it and updates the grid and the numbers', async () => {
-  routes['delete /entries/7'] = () => [204, ''];
-  await openProfile([dipEntry, pickaxeEntry]);
-  await screen.findByText('2 of 3 done · first one Oct 1, 2026');
-  await userEvent.click(screen.getByRole('button', { name: 'Pass the Pickaxe, Oct 1' }));
-
-  const dialog = screen.getByRole('dialog', { name: 'Pass the Pickaxe' });
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(requests).toContain('delete /entries/7');
-  expect(photos()).toEqual(['Fountain Dip, Oct 5']);
-  expect(screen.getByText('1 of 3 done · first one Oct 5, 2026')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fountain Dip, Oct 5' }));
-});
-
-test('removing the last photo moves focus to the numbers line', async () => {
-  routes['delete /entries/7'] = () => [204, ''];
-  await openProfile([pickaxeEntry]);
-  await userEvent.click(await screen.findByRole('button', { name: 'Pass the Pickaxe, Oct 1' }));
-
-  const dialog = screen.getByRole('dialog', { name: 'Pass the Pickaxe' });
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-
-  await waitFor(() => expect(document.activeElement.textContent).toBe('Nothing logged yet.'));
-  expect(screen.queryByRole('dialog')).toBeNull();
-});
-
-async function openDetails(user = student) {
-  signedIn = user;
-  renderAt('/profile');
-  await userEvent.click(await screen.findByRole('button', { name: 'Edit details' }));
-  return screen.getByRole('dialog', { name: 'Edit details' });
-}
-
-test('edit details saves the fields, updates the header and closes', async () => {
-  routes['patch /auth/me'] = (config) => {
-    sent.push(JSON.parse(config.data));
-    return [200, { user: { ...student, first_name: 'Samantha', graduation_year: 2028 } }];
-  };
-  const dialog = await openDetails();
-  expect(within(dialog).getByLabelText('Email').value).toBe('sam@charlotte.edu');
-  expect(within(dialog).getByLabelText('Email').readOnly).toBe(true);
-
-  await userEvent.clear(within(dialog).getByLabelText('First name'));
-  await userEvent.type(within(dialog).getByLabelText('First name'), 'Samantha');
-  await userEvent.clear(within(dialog).getByLabelText('Graduation year'));
-  await userEvent.type(within(dialog).getByLabelText('Graduation year'), '2028');
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(sent[0]).toEqual({ first_name: 'Samantha', graduation_year: '2028' });
-  expect(screen.getByRole('heading', { name: 'Samantha Lee' })).toBeTruthy();
-  expect(screen.getByText('@sam · Class of 2028')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit details' }));
-});
-
-test('a past graduation year does not stop a name fix, and an unchanged form sends nothing', async () => {
-  const graduated = { ...student, graduation_year: 2025 };
-  routes['patch /auth/me'] = (config) => {
-    sent.push(JSON.parse(config.data));
-    return [200, { user: { ...graduated, first_name: 'Samuel' } }];
-  };
-  let dialog = await openDetails(graduated);
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(requests.some((r) => r.startsWith('patch'))).toBe(false);
-
-  await userEvent.click(screen.getByRole('button', { name: 'Edit details' }));
-  dialog = screen.getByRole('dialog', { name: 'Edit details' });
-  await userEvent.clear(within(dialog).getByLabelText('First name'));
-  await userEvent.type(within(dialog).getByLabelText('First name'), 'Samuel');
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-
-  await screen.findByRole('heading', { name: 'Samuel Lee' });
-  expect(sent).toEqual([{ first_name: 'Samuel' }]);
-});
-
-test('a server validation message shows by the form and keeps it open', async () => {
-  routes['patch /auth/me'] = () => [400, { error: 'Username must be 3–15 letters, digits or underscores' }];
-  const dialog = await openDetails();
-
-  await userEvent.clear(within(dialog).getByLabelText('Username'));
-  await userEvent.type(within(dialog).getByLabelText('Username'), 'no!');
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-
-  expect((await within(dialog).findByRole('alert')).textContent).toBe('Username must be 3–15 letters, digits or underscores');
-  expect(screen.getByRole('heading', { name: 'Sam Lee' })).toBeTruthy();
-});
-
-test('a new avatar is sent at once and shows in the header, and Remove photo takes it away', async () => {
-  routes['put /auth/me/avatar'] = (config) => {
-    sent.push(config.data);
-    return [200, { user: { ...student, avatar: 'av1.webp' } }];
-  };
-  routes['delete /auth/me/avatar'] = () => [200, { user: student }];
-  const dialog = await openDetails();
-  expect(within(dialog).queryByRole('button', { name: 'Remove photo' })).toBeNull();
-
-  await userEvent.upload(within(dialog).getByLabelText('Change photo'), dip);
-
-  expect(sent[0].get('photo').name).toBe('dip.jpg');
-  await waitFor(() => expect(document.querySelectorAll('img[src="/api/photos/av1.webp?size=thumb"]')).toHaveLength(2));
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Remove photo' }));
-
-  await waitFor(() => expect(document.querySelectorAll('img[src^="/api/photos/av1"]')).toHaveLength(0));
-  expect(screen.getAllByText('SL')).toHaveLength(2);
-  expect(requests).toContain('delete /auth/me/avatar');
-  expect(document.activeElement).toBe(within(dialog).getByLabelText('Change photo'));
-});
-
-test('a failed avatar upload says why and keeps the old avatar', async () => {
-  routes['put /auth/me/avatar'] = () => [400, { error: 'That file is not a photo we can read. Use a JPEG or PNG.' }];
-  const dialog = await openDetails({ ...student, avatar: 'av0.webp' });
-
-  await userEvent.upload(within(dialog).getByLabelText('Change photo'), dip);
-
-  expect((await within(dialog).findByRole('alert')).textContent).toBe('That file is not a photo we can read. Use a JPEG or PNG.');
-  expect(document.querySelectorAll('img[src="/api/photos/av0.webp?size=thumb"]')).toHaveLength(2);
-});
-
-test('the password dialog cannot be closed while the change is out', async () => {
-  let answer;
-  routes['patch /auth/password'] = () => new Promise((resolve) => {
-    answer = () => resolve([200, { message: 'Password updated successfully' }]);
-  });
-  const dialog = await openPassword();
-
-  await fillPassword(dialog, 'old-password', 'new-password', 'new-password');
-
-  expect(within(dialog).getByRole('button', { name: 'Close' }).disabled).toBe(true);
-  expect(dialog.getAttribute('closedby')).toBe('none');
-  expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false);
-  await act(async () => answer());
-  await within(dialog).findByRole('status');
-  expect(within(dialog).getByRole('button', { name: 'Close' }).disabled).toBe(false);
-});
-
-test('an admin sees the header and the account rows, without photos, numbers or feedback', async () => {
+test('an admin\'s profile has the account rows and Suggest, without photos, numbers or feedback', async () => {
   signedIn = admin;
   routes['get /traditions'] = () => [200, [pickaxe]];
   routes['get /entries'] = () => [200, { entries: [pickaxeEntry] }];
@@ -1008,15 +871,288 @@ test('an admin sees the header and the account rows, without photos, numbers or 
   // The fake server answers within the same turn, so after one more anything the page fetched has shown.
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
-  const rows = screen.getAllByRole('listitem').map((item) => item.textContent);
-  expect(rows).toEqual(['Edit details', 'Change password', 'Suggest a tradition', 'Log out']);
-  expect(document.querySelector('.profile-grid')).toBeNull();
-  expect(screen.queryByText(/done|Nothing logged/)).toBeNull();
+  expect(profileRows()).toEqual(['Account', 'Edit details', 'Change password', 'Help us', 'Suggest a tradition', 'Log out']);
+  expect(screen.queryByText(/done/)).toBeNull();
   expect(requests).not.toContain('get /entries');
 });
 
-test('a student\'s account rows include feedback', async () => {
+test('with nothing logged, the numbers line has no start date', async () => {
   await openProfile([]);
-  expect(screen.getByRole('link', { name: 'Send feedback' }).getAttribute('href')).toBe('/feedback');
-  expect(screen.getByRole('link', { name: 'Suggest a tradition' }).getAttribute('href')).toBe('/suggest');
+  await waitFor(() => expect(document.querySelector('.profile-numbers').textContent).toBe('0 done 3 to go'));
+});
+
+test('the numbers count active traditions and start at the oldest entry; Photos shows the newest three', async () => {
+  await openProfile([railEntry, dipEntry, pickaxeEntry, retiredEntry]);
+
+  await waitFor(() => expect(document.querySelector('.profile-numbers').textContent).toBe('3 done 0 to go started Sep 2026'));
+  const row = screen.getByRole('link', { name: /^Photos/ });
+  expect(row.textContent).toBe('Photos4');
+  expect([...row.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([
+    '/api/photos/i9j0.webp?size=thumb',
+    '/api/photos/c3d4.webp?size=thumb',
+    '/api/photos/a1b2.webp?size=thumb',
+  ]);
+});
+
+// The Photos screen by month: each label followed by its photos' names.
+function photosByMonth() {
+  return [...document.querySelectorAll('.photos .group-label, .photos-grid a')].map(
+    (el) => el.getAttribute('aria-label') ?? el.textContent,
+  );
+}
+
+test('Photos lists every photo by month, newest first, with how many there are', async () => {
+  await openProfile([railEntry, dipEntry, pickaxeEntry, retiredEntry]);
+  await userEvent.click(screen.getByRole('link', { name: /^Photos/ }));
+
+  await expectPath('/profile/photos');
+  await screen.findByText('4 photos');
+  expect(photosByMonth()).toEqual([
+    'November 2026', 'Ride the Light Rail, Nov 20',
+    'October 2026', 'Fountain Dip, Oct 5', 'Pass the Pickaxe, Oct 1',
+    'September 2026', 'Old Tradition, Sep 3',
+  ]);
+  const nav = screen.getByRole('navigation', { name: 'Main' });
+  expect(within(nav).getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page');
+});
+
+test('with nothing logged, Photos says so', async () => {
+  serveCollection([]);
+  renderAt('/profile/photos');
+  await screen.findByText('No photos yet. Log a tradition and it shows up here.');
+  expect(screen.getByText('0 photos')).toBeTruthy();
+  expect(photosByMonth()).toEqual([]);
+});
+
+test('Photos says when the photos could not load', async () => {
+  signedIn = student;
+  routes['get /entries'] = () => [500, { error: 'Server error' }];
+  renderAt('/profile/photos');
+  await screen.findByText("Couldn't load your photos.");
+});
+
+test('a photo opens on its own screen with its title, date, note and actions', async () => {
+  serveCollection([dipEntry, { ...pickaxeEntry, note: 'Cold.' }]);
+  renderAt('/profile/photos');
+  await userEvent.click(await screen.findByRole('link', { name: 'Pass the Pickaxe, Oct 1' }));
+
+  await expectPath('/profile/photos/7');
+  expect(await screen.findByRole('heading', { name: 'Pass the Pickaxe' })).toBeTruthy();
+  expect(screen.getByAltText('Your photo').getAttribute('src')).toBe('/api/photos/a1b2.webp');
+  expect(screen.getByText('Logged Oct 1, 2026')).toBeTruthy();
+  expect(screen.getByText('Cold.')).toBeTruthy();
+  expect(screen.getByLabelText('Replace photo')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Edit note' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/profile/photos');
+});
+
+async function openPhoto(entries) {
+  serveCollection(entries);
+  renderAt('/profile/photos/7');
+  await screen.findByRole('heading', { name: 'Pass the Pickaxe' });
+}
+
+test('a photo replaced on its screen shows at once', async () => {
+  routes['patch /entries/7'] = (config) => {
+    sent.push(config.data);
+    return [200, { entry: { ...pickaxeEntry, photo: 'e5f6.webp' } }];
+  };
+  await openPhoto([pickaxeEntry]);
+
+  await userEvent.upload(screen.getByLabelText('Replace photo'), dip);
+
+  expect(sent[0].get('photo').name).toBe('dip.jpg');
+  await waitFor(() => expect(screen.getByAltText('Your photo').getAttribute('src')).toBe('/api/photos/e5f6.webp'));
+});
+
+test('a note added on the photo screen shows under the date', async () => {
+  routes['patch /entries/7'] = (config) => [200, { entry: { ...pickaxeEntry, note: config.data.get('note') } }];
+  await openPhoto([pickaxeEntry]);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Add a note' }));
+  await userEvent.type(screen.getByLabelText('Note'), 'Cold.');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(await screen.findByText('Cold.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Edit note' })).toBeTruthy();
+});
+
+test('removing a photo asks first, then lands on Photos without it', async () => {
+  routes['delete /entries/7'] = () => {
+    routes['get /entries'] = () => [200, { entries: [dipEntry] }];
+    return [204, ''];
+  };
+  await openPhoto([dipEntry, pickaxeEntry]);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+  expect(screen.getByText('Remove this entry? The photo is deleted.')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+
+  await expectPath('/profile/photos');
+  await screen.findByText('1 photo');
+  expect(photosByMonth()).toEqual(['October 2026', 'Fountain Dip, Oct 5']);
+  expect(requests).toContain('delete /entries/7');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Photos' }));
+});
+
+test.each(['/profile/photos/999', '/profile/photos/abc'])('%s says Not found. with the way back', async (path) => {
+  serveCollection([pickaxeEntry]);
+  renderAt(path);
+
+  await screen.findByText('Not found.');
+  expect(screen.queryByAltText('Your photo')).toBeNull();
+  await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+  await expectPath('/profile/photos');
+});
+
+test.each([
+  ['/profile/photos', 'Photos'],
+  ['/profile/details', 'Edit details'],
+  ['/profile/password', 'Change password'],
+])('the back arrow on %s goes to the profile', async (path, title) => {
+  serveCollection([]);
+  renderAt(path);
+  await screen.findByRole('heading', { name: title });
+
+  await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+  await expectPath('/profile');
+  await screen.findByRole('heading', { name: 'Sam Lee' });
+});
+
+test.each(['/profile/photos', '/profile/photos/7'])('an admin opening %s lands on /admin', async (path) => {
+  signedIn = admin;
+  renderAt(path);
+  await expectPath('/admin');
+});
+
+async function openDetails(user = student) {
+  signedIn = user;
+  renderAt('/profile');
+  await userEvent.click(await screen.findByRole('link', { name: 'Edit details' }));
+  await screen.findByRole('heading', { name: 'Edit details' });
+  expect(window.location.pathname).toBe('/profile/details');
+}
+
+test('edit details saves the changed fields and goes back to the profile with the header changed', async () => {
+  routes['patch /auth/me'] = (config) => {
+    sent.push(JSON.parse(config.data));
+    signedIn = { ...student, first_name: 'Samantha', graduation_year: 2028 };
+    return [200, { user: signedIn }];
+  };
+  await openDetails();
+  expect(screen.getByLabelText('Email').value).toBe('sam@charlotte.edu');
+  expect(screen.getByLabelText('Email').readOnly).toBe(true);
+
+  await userEvent.clear(screen.getByLabelText('First name'));
+  await userEvent.type(screen.getByLabelText('First name'), 'Samantha');
+  await userEvent.clear(screen.getByLabelText('Graduation year'));
+  await userEvent.type(screen.getByLabelText('Graduation year'), '2028');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await expectPath('/profile');
+  expect(sent[0]).toEqual({ first_name: 'Samantha', graduation_year: '2028' });
+  expect(await screen.findByRole('heading', { name: 'Samantha Lee' })).toBeTruthy();
+  expect(screen.getByText('@sam · Class of 2028')).toBeTruthy();
+});
+
+test('a past graduation year does not stop a name fix, and an unchanged form sends nothing', async () => {
+  const graduated = { ...student, graduation_year: 2025 };
+  routes['patch /auth/me'] = (config) => {
+    sent.push(JSON.parse(config.data));
+    signedIn = { ...graduated, first_name: 'Samuel' };
+    return [200, { user: signedIn }];
+  };
+  await openDetails(graduated);
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await expectPath('/profile');
+  expect(requests.some((r) => r.startsWith('patch'))).toBe(false);
+
+  await userEvent.click(screen.getByRole('link', { name: 'Edit details' }));
+  await userEvent.clear(await screen.findByLabelText('First name'));
+  await userEvent.type(screen.getByLabelText('First name'), 'Samuel');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await screen.findByRole('heading', { name: 'Samuel Lee' });
+  expect(sent).toEqual([{ first_name: 'Samuel' }]);
+});
+
+test('a server validation message shows by the form and stays on the screen', async () => {
+  routes['patch /auth/me'] = () => [400, { error: 'Username must be 3–15 letters, digits or underscores' }];
+  await openDetails();
+
+  await userEvent.clear(screen.getByLabelText('Username'));
+  await userEvent.type(screen.getByLabelText('Username'), 'no!');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Username must be 3–15 letters, digits or underscores');
+  expect(window.location.pathname).toBe('/profile/details');
+});
+
+test('while details are saving, the form and the back arrow are disabled', async () => {
+  let answer;
+  routes['patch /auth/me'] = () => new Promise((resolve) => {
+    answer = () => resolve([200, { user: { ...student, first_name: 'Samantha' } }]);
+  });
+  await openDetails();
+
+  await userEvent.type(screen.getByLabelText('First name'), 'antha');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByLabelText('First name').disabled).toBe(true);
+  expect(screen.getByLabelText('Change photo').disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Saving...' }).disabled).toBe(true);
+  await act(async () => answer());
+  await expectPath('/profile');
+});
+
+test('leaving by the browser\'s back button mid-save stays where the user went', async () => {
+  let answer;
+  routes['patch /auth/me'] = () => new Promise((resolve) => {
+    answer = () => resolve([200, { user: { ...student, first_name: 'Samantha' } }]);
+  });
+  signedIn = student;
+  window.history.pushState({}, '', '/home');
+  renderAt('/profile/details');
+  await userEvent.type(await screen.findByLabelText('First name'), 'antha');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await act(async () => window.history.back());
+  await expectPath('/home');
+  await act(async () => answer());
+
+  expect(window.location.pathname).toBe('/home');
+  expect(screen.getByRole('heading', { name: 'Traditions' })).toBeTruthy();
+});
+
+test('a new avatar is sent at once and shows, and Remove takes it away', async () => {
+  routes['put /auth/me/avatar'] = (config) => {
+    sent.push(config.data);
+    return [200, { user: { ...student, avatar: 'av1.webp' } }];
+  };
+  routes['delete /auth/me/avatar'] = () => [200, { user: student }];
+  await openDetails();
+  expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull();
+
+  await userEvent.upload(screen.getByLabelText('Change photo'), dip);
+
+  expect(sent[0].get('photo').name).toBe('dip.jpg');
+  await waitFor(() => expect(document.querySelectorAll('img[src="/api/photos/av1.webp?size=thumb"]')).toHaveLength(1));
+  await userEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+
+  await waitFor(() => expect(document.querySelectorAll('img[src^="/api/photos/av1"]')).toHaveLength(0));
+  expect(screen.getByText('SL')).toBeTruthy();
+  expect(requests).toContain('delete /auth/me/avatar');
+  expect(document.activeElement).toBe(screen.getByLabelText('Change photo'));
+});
+
+test('a failed avatar upload says why and keeps the old avatar', async () => {
+  routes['put /auth/me/avatar'] = () => [400, { error: 'That file is not a photo we can read. Use a JPEG or PNG.' }];
+  await openDetails({ ...student, avatar: 'av0.webp' });
+
+  await userEvent.upload(screen.getByLabelText('Change photo'), dip);
+
+  expect((await screen.findByRole('alert')).textContent).toBe('That file is not a photo we can read. Use a JPEG or PNG.');
+  expect(document.querySelectorAll('img[src="/api/photos/av0.webp?size=thumb"]')).toHaveLength(1);
 });

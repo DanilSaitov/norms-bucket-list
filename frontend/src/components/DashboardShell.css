@@ -91,11 +91,12 @@
   background: var(--color-green-pressed);
 }
 
+/* At the bottom, room for the bar and for the Log button, which stands 30px above it. */
 .shell-main {
   max-width: 1200px;
   margin: 0 auto;
   padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4)
-    calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-6));
+    calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-7));
 }
 
 @media (min-width: 768px) {

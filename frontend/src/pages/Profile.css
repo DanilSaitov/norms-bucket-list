@@ -1,185 +1,65 @@
 .profile {
-  max-width: 1040px;
+  max-width: 640px;
   margin: 0 auto;
 }
 
 .profile-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding-bottom: var(--space-5);
+  padding-bottom: var(--space-3);
 }
 
-.avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: var(--color-gold-light);
-  color: var(--color-green);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 800;
-  text-transform: uppercase;
-  object-fit: cover;
+.profile-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .profile-name {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
 .profile-handle {
-  margin: var(--space-1) 0 0;
+  margin: 5px 0 0;
   color: var(--color-on-green-soft);
   font-size: var(--text-sm);
 }
 
 .profile-numbers {
-  min-height: 1.5em;
-  margin: var(--space-4) 0;
-  color: var(--color-ink-soft);
-  font-size: var(--text-sm);
+  display: flex;
+  gap: 18px;
+  margin: var(--space-3) 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--color-green-track);
+  color: var(--color-on-green-soft);
+  font-size: 0.8125rem;
 }
 
-.profile-empty {
-  color: var(--color-ink-soft);
+.profile-numbers b {
+  color: var(--color-gold-light);
 }
 
-.profile-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.profile-stack {
+  display: flex;
+  padding-left: var(--space-2);
 }
 
-.profile-grid button {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  background: var(--color-line);
-  cursor: pointer;
-}
-
-.profile-grid img {
-  display: block;
-  width: 100%;
-  height: 100%;
+.profile-stack img {
+  width: 30px;
+  height: 30px;
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-page);
   object-fit: cover;
 }
 
-.profile-entry {
-  padding-top: calc(var(--space-5) + env(safe-area-inset-top));
-}
-
-.profile-entry .detail-title {
-  margin-right: 44px;
-}
-
-.profile-rows {
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  list-style: none;
-}
-
-.profile-rows li + li {
-  border-top: 1px solid var(--color-line);
-}
-
-.profile-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 56px;
-  padding: 0 var(--space-4);
-  border: 0;
-  background: none;
-  color: var(--color-ink);
-  font-size: var(--text-base);
-  font-weight: 500;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.profile-row:focus-visible {
-  outline-offset: -4px;
-}
-
-.profile-row svg {
-  width: 20px;
-  height: 20px;
-  color: var(--color-ink-soft);
-}
-
 .profile-logout {
-  color: var(--color-danger);
+  margin-top: var(--space-1);
 }
 
-.profile-logout-error {
-  margin-top: var(--space-3);
-}
-
-.profile-form {
-  display: grid;
-  gap: var(--space-4);
-  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-5) var(--space-6);
-}
-
-.profile-form-title {
-  margin: 0 44px 0 0;
-  font-size: var(--text-xl);
-}
-
-.profile-avatar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* Small enough that both buttons fit beside the avatar on a phone. */
-.profile-avatar .button {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.profile-form input[readonly] {
-  background: var(--color-page);
-  color: var(--color-ink-soft);
-}
-
-.profile-changed {
-  margin: 0;
-  color: var(--color-green);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-@media (min-width: 600px) {
-  .profile-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 960px) {
-  .profile-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+.profile-logout + .form-error {
+  margin-top: var(--space-2);
 }

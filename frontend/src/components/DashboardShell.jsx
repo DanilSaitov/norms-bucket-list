@@ -19,8 +19,8 @@ const adminTabs = [
 ];
 
 // Home passes onLogged to take in an entry logged from the Log sheet; any other page goes to Home, which
-// loads it fresh.
-function DashboardShell({ children, onLogged }) {
+// loads it fresh. A screen passes busy while its request is out, so that the tabs cannot take the user away.
+function DashboardShell({ children, onLogged, busy }) {
   const { user } = useSession();
   const navigate = useNavigate();
   const [logging, setLogging] = useState(false);
@@ -28,11 +28,12 @@ function DashboardShell({ children, onLogged }) {
 
   return (
     <>
-      <header className="shell-bar">
+      <header className="shell-bar" inert={busy}>
         <span className="shell-brand">Norm&apos;s Bucket List</span>
         <nav className="shell-tabs" aria-label="Main">
           {(student ? studentTabs : adminTabs).map((tab) => (
-            <NavLink key={tab.to} to={tab.to} end className="shell-tab">
+            // Profile stays marked on the screens under it; Home would otherwise be marked on every admin page.
+            <NavLink key={tab.to} to={tab.to} end={tab.to === '/admin'} className="shell-tab">
               {tab.icon}
               <span>{tab.label}</span>
             </NavLink>
