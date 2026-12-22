@@ -77,6 +77,10 @@ Danil rejected the first build of the profile on 2026-12-22 and chose this from 
 
 The same flat-row style applies to any list of options or actions elsewhere in the app.
 
+## Page colour and the bar
+
+Chosen by Danil on 2026-12-22, after the profile was rebuilt: the page is white, not cream; "it looks more clean". The bar is the same white and is set apart by a thin line and a soft but definite shadow (option W1-A of six he compared; he passed over a crisp line alone, a green edge, a tinted bar, a green bar and a raised rounded sheet). This is the one place a shadow is used. It supersedes "flat" for the bar only: no other shadows, no blur.
+
 ## Screens the design must cover
 
 Traditions list (home), tradition detail, log flow (camera-first, minimal taps), completion moment, profile with progress, and a short token set (colours, type scale, spacing, radii).
