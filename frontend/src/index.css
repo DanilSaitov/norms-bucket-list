@@ -21,7 +21,7 @@
   --color-green: #005035;
   --color-green-pressed: #003b27;
   --color-green-track: #1f6a50;
-  --color-green-tint: #dfeee7;
+  --color-green-tint: #d2e4db;
   --color-on-green-soft: #cfe0d8;
   --color-gold: #b3a369;
   --color-gold-light: #d8c77f;
@@ -31,7 +31,7 @@
   --color-ink: #1d211f;
   --color-ink-soft: #565c58;
   --color-hairline: #e6e4de;
-  --color-bar-line: #d9d6cd;
+  --color-bar-line: #dcdad1;
   --color-line: #cfccc2;
   --color-field-border: #8b908c;
   --color-danger: #a3261b;
@@ -59,8 +59,6 @@
   --radius: 12px;
   --radius-pill: 999px;
 
-  --shadow-bar-up: 0 -8px 24px rgb(0 0 0 / 0.14);
-  --shadow-bar-down: 0 8px 24px rgb(0 0 0 / 0.14);
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.12);
 
   --tabbar-height: 64px;

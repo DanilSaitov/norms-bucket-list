@@ -6,8 +6,7 @@
   z-index: 10;
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--color-bar-line);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-bar-up);
+  background: var(--color-tint);
 }
 
 .shell-brand {
@@ -50,55 +49,33 @@
   .shell-tab[aria-current='page'] svg {
     background: var(--color-green-tint);
   }
+
+  /* Log is last in the markup, which is its place on the top bar; on phones it goes between the two tabs. */
+  .shell-tab:nth-child(n + 2) {
+    order: 2;
+  }
+
+  .shell-tab.shell-log {
+    order: 1;
+  }
 }
 
 .shell-tab:focus-visible {
   outline-offset: -4px;
 }
 
-.shell-tab:nth-child(n + 2) {
-  order: 2;
-}
-
 .shell-log {
-  order: 1;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-green);
-  font-size: var(--text-xs);
-  font-weight: 700;
   cursor: pointer;
 }
 
-.shell-log-mark {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  margin-top: -30px;
-  border-radius: 50%;
-  background: var(--color-green);
-  box-shadow: 0 0 0 4px var(--color-page);
-  color: #fff;
-}
-
-.shell-log:active .shell-log-mark {
-  background: var(--color-green-pressed);
-}
-
-/* At the bottom, room for the bar and for the Log button, which stands 30px above it. */
 .shell-main {
   max-width: 1200px;
   margin: 0 auto;
   padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4)
-    calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-7));
+    calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-6));
 }
 
 @media (min-width: 768px) {
@@ -111,7 +88,6 @@
     padding: 0 max(var(--space-5), calc((100% - 1200px) / 2 + var(--space-5)));
     border-top: 0;
     border-bottom: 1px solid var(--color-bar-line);
-    box-shadow: var(--shadow-bar-down);
   }
 
   .shell-brand {
@@ -142,38 +118,12 @@
     background: var(--color-green-tint);
   }
 
-  .shell-tab:nth-child(n + 2),
-  .shell-log {
-    order: 0;
-  }
-
-  .shell-log {
-    flex: none;
-    flex-direction: row;
-    gap: var(--space-2);
-    height: 40px;
-    margin-left: var(--space-3);
-    padding: 0 var(--space-4) 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--color-green);
-    color: #fff;
-    font-size: var(--text-sm);
-  }
-
-  .shell-log:active {
-    background: var(--color-green-pressed);
-  }
-
-  .shell-log-mark {
-    display: contents;
-  }
-
   .shell-main {
     padding: var(--space-6) var(--space-5) var(--space-7);
   }
 }
 
-/* Between tablet and laptop widths the top bar cannot fit the brand, the icons and the Log pill. */
+/* Between tablet and laptop widths the top bar cannot fit the brand, the admin's five tabs and their icons. */
 @media (min-width: 768px) and (max-width: 959px) {
   .shell-tab svg {
     display: none;

@@ -40,9 +40,9 @@ function DashboardShell({ children, onLogged, busy }) {
           ))}
           {/* Last in the markup so keyboard order matches the top bar; on phones CSS moves it to the middle. */}
           {student && (
-            <button type="button" className="shell-log" onClick={() => setLogging(true)}>
-              <span className="shell-log-mark"><CameraIcon /></span>
-              Log
+            <button type="button" className="shell-tab shell-log" onClick={() => setLogging(true)}>
+              <CameraIcon />
+              <span>Log</span>
             </button>
           )}
         </nav>
