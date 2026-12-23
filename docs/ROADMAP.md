@@ -96,7 +96,7 @@ Built to the design direction: photo-led cards, bottom tab bar, one quiet progre
 | 2.3 | **Traditions list.** Search, tag chips, "x of 18" in the header. | A2, R5 | Usable one-handed at 375 px; filter works by touch and keyboard |
 | 2.4 | **Tradition detail and logging.** Detail screen; camera-first log flow in as few taps as possible; the completion moment (drawn check mark, count-up, "Tradition 7 of 18."). Edit and remove an entry. | C8 | Log, edit and remove all work on a phone-sized screen |
 | 2.5 | **Profile.** Grid of the student's own photos, quiet stats, edit details, avatar, change password. | | Replaces Profile, Completed and Pending pages |
-| 2.6 | **Recap.** From the profile: a collage of all the student's photos, and a "wrapped"-style run through what they have done (count, first and latest tradition, each photo in turn). On screen only; saving or sharing it as an image stays in Phase 5. | | A student with entries can open both from the profile on a phone-sized screen |
+| 2.6 | **Collage.** From the profile: a corkboard, "<first name>'s Collage", with every photo pinned to it; it grows downward as photos are added. Brief: `docs/tasks/2.6-collage.md`. The "wrapped"-style run-through first planned here was dropped by Danil on 2026-12-23. | | A student can open it from the profile on a phone-sized screen, empty or full |
 | 2.7 | **Feedback and suggestions.** One short screen for each, reached from the profile. | | Both send and confirm |
 | 2.8 | **Admin.** Add, edit and retire traditions, including the seasonal flag. One inbox for feedback and suggestions; "turn into tradition" pre-fills the form. | C7 | Admin can retire and restore a tradition; a student cannot reach any admin screen or endpoint |
 | 2.9 | **Clean-up.** Delete remaining old pages, CSS, jQuery and template files. Lint clean. | Q7, Q8 | Lint passes; no unused files |
@@ -154,7 +154,7 @@ Only after Phases 1 to 3. Sizes: S is one task, M is two or three, L is a phase 
 | "1,204 Niners have done this" on each tradition | No sense that anyone else is taking part | S |
 | Seasonal traditions surfaced when they are on | Missing the once-a-year ones, like the polar plunge | S |
 | Share a completion as an image | Nothing to show friends, and no way for the app to spread | M |
-| Save or share the recap (collage, "my four years") as an image; the on-screen recap is task 2.6 | The photos are the keepsake, and a keepsake is something you can keep and send | M |
+| Save or share the collage as an image; the on-screen collage is task 2.6 | The photos are the keepsake, and a keepsake is something you can keep and send | M |
 | Several photos per tradition | Some traditions happen more than once | M |
 | Reminders for seasonal traditions (needs push notifications) | Forgetting the app exists between traditions | M |
 | University edition: verified email, staff review, rewards, leaderboards | The university wants proof before giving rewards | L |

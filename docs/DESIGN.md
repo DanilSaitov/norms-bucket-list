@@ -86,6 +86,14 @@ Settled by Danil on 2026-12-22 over three looks at the real app and mock-ups.
 - The current tab has a pale green pill behind its icon.
 - Log is an ordinary tab: an outline camera icon and a label, like the other two. The raised green circle from the first mock-ups "sticks out like a sore thumb" once built. He also passed over a flush green pill and a smaller circle.
 
+## Collage
+
+Chosen by Danil on 2026-12-23 after mock-ups of a story, a one-page recap, a yearbook, a scrapbook, an album and a stack of prints. It is a corkboard, "Danil's Collage" (the student's first name), with every photo pinned to it as a tilted white print with a handwritten caption. Three across on a phone; the board gets longer as photos are added and is moved through by scrolling (he chose this over a wall dragged in both directions, "for simplicity"). Empty, it holds one pinned note: "No pictures here yet. Go make some memories!".
+
+This is the one screen that is deliberately physical: texture, shadows, tilt and a handwriting face (Caveat, loaded only here). None of that spreads to other screens.
+
+Dropped: the "wrapped"-style run-through. Students may not log enough in a year to fill one. Not asked for yet: dragging photos to arrange them (it would mean storing positions).
+
 ## Screens the design must cover
 
 Traditions list (home), tradition detail, log flow (camera-first, minimal taps), completion moment, profile with progress, and a short token set (colours, type scale, spacing, radii).
