@@ -103,6 +103,15 @@ export const PhotosIcon = () => (
   </Icon>
 );
 
+export const CollageIcon = () => (
+  <Icon>
+    <rect x="3.5" y="6" width="9" height="10" rx="1" transform="rotate(-6 8 11)" />
+    <rect x="11.5" y="8" width="9" height="10" rx="1" transform="rotate(5 16 13)" />
+    <circle cx="7.8" cy="5.8" r="1" />
+    <circle cx="16.2" cy="7.8" r="1" />
+  </Icon>
+);
+
 export const PenIcon = () => (
   <Icon>
     <path d="M4.5 19.5h4l10-10-4-4-10 10z" />

@@ -852,13 +852,13 @@ test('a student\'s profile has the groups and rows, each leading to its screen',
   await waitFor(() => expect(screen.getByRole('link', { name: /^Photos/ }).textContent).toBe('Photos0'));
 
   expect(profileRows()).toEqual([
-    'Your traditions', 'Photos0',
+    'Your traditions', 'Photos0', 'Collage',
     'Account', 'Edit details', 'Change password',
     'Help us', 'Suggest a tradition', 'Send feedback',
     'Log out',
   ]);
   const hrefs = [...document.querySelectorAll('a.row')].map((link) => link.getAttribute('href'));
-  expect(hrefs).toEqual(['/profile/photos', '/profile/details', '/profile/password', '/suggest', '/feedback']);
+  expect(hrefs).toEqual(['/profile/photos', '/profile/collage', '/profile/details', '/profile/password', '/suggest', '/feedback']);
   expect(document.querySelector('.profile-stack')).toBeNull();
 });
 
@@ -1020,10 +1020,73 @@ test.each([
   await screen.findByRole('heading', { name: 'Sam Lee' });
 });
 
-test.each(['/profile/photos', '/profile/photos/7'])('an admin opening %s lands on /admin', async (path) => {
+test.each(['/profile/photos', '/profile/photos/7', '/profile/collage'])('an admin opening %s lands on /admin', async (path) => {
   signedIn = admin;
   renderAt(path);
   await expectPath('/admin');
+});
+
+test('signed out, the collage ends on login', async () => {
+  renderAt('/profile/collage');
+  await expectPath('/login');
+});
+
+test('the Collage row opens the student\'s collage with the count over active traditions', async () => {
+  await openProfile([dipEntry, pickaxeEntry, retiredEntry]);
+  await userEvent.click(screen.getByRole('link', { name: 'Collage' }));
+
+  await expectPath('/profile/collage');
+  expect(await screen.findByRole('heading', { name: "Sam's Collage" })).toBeTruthy();
+  expect(await screen.findByText('2 of 3')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/profile');
+});
+
+test('the collage pins every photo oldest first with its title', async () => {
+  serveCollection([railEntry, dipEntry, pickaxeEntry, retiredEntry]);
+  renderAt('/profile/collage');
+
+  await screen.findByRole('button', { name: 'Old Tradition' });
+  const board = [...document.querySelectorAll('.collage-print')];
+  expect(board.map((print) => print.textContent)).toEqual([
+    'Old Tradition', 'Pass the Pickaxe', 'Fountain Dip', 'Ride the Light Rail',
+  ]);
+  expect(board[0].querySelector('img').getAttribute('src')).toBe('/api/photos/g7h8.webp?size=thumb');
+});
+
+test('a print opens the photo with its date and note, and focus goes back to it on close', async () => {
+  serveCollection([dipEntry, { ...pickaxeEntry, note: 'Cold.' }]);
+  renderAt('/profile/collage');
+  const print = await screen.findByRole('button', { name: 'Pass the Pickaxe' });
+  await userEvent.click(print);
+
+  const dialog = screen.getByRole('dialog', { name: 'Pass the Pickaxe' });
+  expect(within(dialog).getByAltText('Your photo').getAttribute('src')).toBe('/api/photos/a1b2.webp');
+  expect(within(dialog).getByText('Logged Oct 1, 2026')).toBeTruthy();
+  expect(within(dialog).getByText('Cold.')).toBeTruthy();
+  expect(within(dialog).queryByRole('button', { name: 'Remove' })).toBeNull();
+
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(print);
+});
+
+test('an empty collage holds one pinned note', async () => {
+  serveCollection([]);
+  renderAt('/profile/collage');
+
+  expect(await screen.findByText('No pictures here yet. Go make some memories!')).toBeTruthy();
+  expect(screen.getByText('0 of 3')).toBeTruthy();
+  expect(document.querySelector('.collage-print')).toBeNull();
+});
+
+test('the collage says when the photos could not load', async () => {
+  serveCollection([pickaxeEntry]);
+  routes['get /traditions'] = () => [500, { error: 'Server error' }];
+  renderAt('/profile/collage');
+
+  await screen.findByText("Couldn't load your photos.");
+  expect(screen.queryByText('Loading...')).toBeNull();
+  expect(document.querySelector('.collage-print')).toBeNull();
 });
 
 async function openDetails(user = student) {

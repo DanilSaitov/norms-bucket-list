@@ -4,7 +4,7 @@ import api, { photoUrl } from '../api';
 import { useSession } from '../session';
 import Avatar from '../components/Avatar';
 import DashboardShell from '../components/DashboardShell';
-import { ChevronIcon, IdeaIcon, LockIcon, LogOutIcon, MessageIcon, PenIcon, PhotosIcon } from '../components/icons';
+import { ChevronIcon, CollageIcon, IdeaIcon, LockIcon, LogOutIcon, MessageIcon, PenIcon, PhotosIcon } from '../components/icons';
 import './Profile.css';
 
 // Counted over the active traditions, like Home. Entries come newest first, so the last is the oldest.
@@ -102,6 +102,7 @@ function Profile() {
               >
                 Photos
               </Row>
+              <Row to="/profile/collage" icon={<CollageIcon />}>Collage</Row>
             </ul>
           </>
         )}

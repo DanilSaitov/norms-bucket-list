@@ -10,6 +10,7 @@ import Home from './pages/Home';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
 import Photos, { Photo } from './pages/Photos';
+import Collage from './pages/Collage';
 import EditDetails, { ChangePassword } from './pages/Account';
 import StaffDashboard from './pages/StaffDashboard';
 import Feedback from './pages/Feedback';
@@ -50,6 +51,7 @@ function App() {
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/profile/photos" element={<Photos />} />
             <Route path="/profile/photos/:entryId" element={<Photo />} />
+            <Route path="/profile/collage" element={<Collage />} />
           </Route>
 
           <Route element={<Guard />}>

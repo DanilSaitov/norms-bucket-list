@@ -56,10 +56,6 @@
   object-fit: cover;
 }
 
-.profile-logout {
-  margin-top: var(--space-1);
-}
-
 .profile-logout + .form-error {
   margin-top: var(--space-2);
 }
