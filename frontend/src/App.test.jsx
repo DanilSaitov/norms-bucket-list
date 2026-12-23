@@ -1219,3 +1219,78 @@ test('a failed avatar upload says why and keeps the old avatar', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('That file is not a photo we can read. Use a JPEG or PNG.');
   expect(document.querySelectorAll('img[src="/api/photos/av0.webp?size=thumb"]')).toHaveLength(1);
 });
+
+const helpScreens = [
+  ['Suggest a tradition', '/suggest', 'post /traditions/suggestions', [['Name', 'title'], ['What is it?', 'description']]],
+  ['Send feedback', '/feedback', 'post /feedback', [['Subject', 'subject'], ['Message', 'message']]],
+];
+
+async function openHelp(title) {
+  signedIn = student;
+  renderAt('/profile');
+  await userEvent.click(await screen.findByRole('link', { name: title }));
+  await screen.findByRole('heading', { name: title });
+}
+
+async function fillHelp(fields) {
+  for (const [label] of fields) await userEvent.type(screen.getByLabelText(label), `  ${label} text  `);
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+}
+
+test.each(helpScreens)('%s opens from the profile with Back to it', async (title, path) => {
+  await openHelp(title);
+
+  expect(window.location.pathname).toBe(path);
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/profile');
+});
+
+test.each(helpScreens)('%s sends the trimmed fields, empties the form and says Sent.', async (title, _path, route, fields) => {
+  routes[route] = (config) => {
+    sent.push(JSON.parse(config.data));
+    return [201, {}];
+  };
+  await openHelp(title);
+
+  await fillHelp(fields);
+
+  const status = await screen.findByRole('status');
+  expect(status.textContent).toBe('Sent.');
+  expect(document.activeElement).toBe(status);
+  expect(sent).toEqual([Object.fromEntries(fields.map(([label, name]) => [name, `${label} text`]))]);
+  for (const [label] of fields) expect(screen.getByLabelText(label).value).toBe('');
+  await userEvent.type(screen.getByLabelText(fields[0][0]), 'A');
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+test.each(helpScreens)('%s keeps the text when sending fails and shows why', async (title, _path, route, fields) => {
+  routes[route] = () => [400, { error: 'Too long' }];
+  await openHelp(title);
+
+  await fillHelp(fields);
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Too long');
+  for (const [label] of fields) expect(screen.getByLabelText(label).value).toBe(`  ${label} text  `);
+
+  routes[route] = () => [500, {}];
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not send it. Try again.'));
+});
+
+test.each(helpScreens)('while %s is sending, the form, the back arrow and the bar are disabled', async (title, _path, route, fields) => {
+  let answer;
+  routes[route] = () => new Promise((resolve) => {
+    answer = () => resolve([201, {}]);
+  });
+  await openHelp(title);
+
+  await fillHelp(fields);
+
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('aria-disabled')).toBe('true');
+  for (const [label] of fields) expect(screen.getByLabelText(label).disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Sending...' }).disabled).toBe(true);
+  expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(true);
+  await act(async () => answer());
+  await screen.findByRole('status');
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('aria-disabled')).toBeNull();
+  expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(false);
+});

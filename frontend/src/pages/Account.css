@@ -1,10 +1,3 @@
-.account {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 640px;
-  margin: 0 auto;
-}
-
 .account-avatar {
   display: flex;
   align-items: center;
@@ -39,17 +32,4 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-3);
-}
-
-.account input[readonly] {
-  border-color: var(--color-line);
-  background: var(--color-tint);
-  color: var(--color-ink-soft);
-}
-
-.account-changed {
-  margin: 0;
-  color: var(--color-green);
-  font-size: var(--text-sm);
-  font-weight: 600;
 }

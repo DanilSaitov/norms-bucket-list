@@ -295,6 +295,32 @@ label:has(> input[type='file']:focus-visible) {
   resize: vertical;
 }
 
+.field input[readonly] {
+  border-color: var(--color-line);
+  background: var(--color-tint);
+  color: var(--color-ink-soft);
+}
+
+/* The form of a screen opened from the profile, under its ScreenBar. */
+.screen-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.form-done {
+  margin: 0;
+  color: var(--color-green);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Focused after a send only to be read out, like a screen's title; it is not a control. */
+.form-done:focus {
+  outline: none;
+}
+
 .form-error {
   margin: 0;
   padding: var(--space-3) 14px;

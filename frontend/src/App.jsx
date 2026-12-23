@@ -13,10 +13,9 @@ import Photos, { Photo } from './pages/Photos';
 import Collage from './pages/Collage';
 import EditDetails, { ChangePassword } from './pages/Account';
 import StaffDashboard from './pages/StaffDashboard';
-import Feedback from './pages/Feedback';
+import SuggestTradition, { Feedback } from './pages/HelpUs';
 import AdminFeedback from './pages/AdminFeedback';
 import AdminSuggestions from './pages/AdminSuggestions';
-import SuggestTradition from './pages/SuggestTradition';
 import ManageTraditions from './pages/ManageTraditions';
 
 // Without a role, any signed-in user may pass. Every signed-in page re-reads the session, as another

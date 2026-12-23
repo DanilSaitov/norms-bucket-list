@@ -77,7 +77,7 @@ function EditDetails() {
 
   return (
     <DashboardShell busy={busy}>
-      <form className="account" onSubmit={save}>
+      <form className="screen-form" onSubmit={save}>
         <ScreenBar back="/profile" title="Edit details" busy={busy} />
         <div className="account-avatar">
           <Avatar user={user} />
@@ -150,13 +150,13 @@ export function ChangePassword() {
 
   return (
     <DashboardShell busy={saving}>
-      <form className="account" onSubmit={submit}>
+      <form className="screen-form" onSubmit={submit}>
         <ScreenBar back="/profile" title="Change password" busy={saving} />
         {field('Current password', current, setCurrent, 'current-password')}
         {field('New password', next, setNext, 'new-password')}
         {field('Confirm new password', confirm, setConfirm, 'new-password')}
         {error && <p className="form-error" role="alert">{error}</p>}
-        {changed && <p className="account-changed" role="status">Password changed. Other devices are signed out.</p>}
+        {changed && <p className="form-done" role="status">Password changed. Other devices are signed out.</p>}
         <button type="submit" className="button" disabled={saving}>{saving ? 'Changing...' : 'Change password'}</button>
       </form>
     </DashboardShell>
