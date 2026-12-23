@@ -109,7 +109,7 @@ function Home() {
           {counted && <Ring done={done} total={total} />}
         </div>
 
-        <div className="home-search">
+        <div className="header-search home-search">
           <SearchIcon />
           <input
             type="search"

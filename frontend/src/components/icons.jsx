@@ -37,9 +37,22 @@ export const PersonIcon = () => (
   </Icon>
 );
 
-export const HomeIcon = () => (
+export const PlusIcon = () => (
   <Icon>
-    <path d="M4 10.5L12 4l8 6.5V20h-5.5v-5.5h-5V20H4z" />
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+
+export const ArchiveIcon = () => (
+  <Icon>
+    <rect x="3.5" y="4.5" width="17" height="4" rx="1" />
+    <path d="M5 8.5V19h14V8.5M10 12h4" />
+  </Icon>
+);
+
+export const RestoreIcon = () => (
+  <Icon>
+    <path d="M4.5 12a7.5 7.5 0 101.9-5M4.5 4.5V9H9" />
   </Icon>
 );
 

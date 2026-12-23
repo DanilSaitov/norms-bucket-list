@@ -122,10 +122,3 @@
     padding: var(--space-6) var(--space-5) var(--space-7);
   }
 }
-
-/* Between tablet and laptop widths the top bar cannot fit the brand, the admin's five tabs and their icons. */
-@media (min-width: 768px) and (max-width: 959px) {
-  .shell-tab svg {
-    display: none;
-  }
-}

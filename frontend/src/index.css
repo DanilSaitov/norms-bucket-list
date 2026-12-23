@@ -130,7 +130,7 @@ textarea {
   white-space: nowrap;
 }
 
-/* The flat green block at the top of Home and Profile. It pulls up over the main area's top padding and
+/* The flat green block at the top of Home, Profile and the admin's list. It pulls up over the main area's top padding and
    paints the green out to both edges of the window without making the page wider. */
 .page-header {
   margin-top: calc(-1 * (var(--space-5) + env(safe-area-inset-top)));
@@ -150,6 +150,42 @@ textarea {
     margin-top: calc(-1 * var(--space-6));
     padding-top: var(--space-5);
   }
+}
+
+/* The white search field inside a .page-header: an icon, the input, then anything else. */
+.header-search {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-left: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink-soft);
+}
+
+.header-search > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.header-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+}
+
+.header-search input:focus {
+  outline: none;
+}
+
+.header-search:focus-within {
+  outline: 2px solid var(--color-gold-light);
+  outline-offset: 2px;
 }
 
 .loading {
@@ -301,7 +337,7 @@ label:has(> input[type='file']:focus-visible) {
   color: var(--color-ink-soft);
 }
 
-/* The form of a screen opened from the profile, under its ScreenBar. */
+/* The form of a screen under its ScreenBar. */
 .screen-form {
   display: grid;
   gap: var(--space-4);

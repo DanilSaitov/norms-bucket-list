@@ -47,6 +47,8 @@ let routes;
 let requests;
 // The bodies of the uploads a test chose to record.
 let sent;
+// The object URLs revoked so far.
+let revoked;
 
 const defaultRoutes = {
   'get /auth/me': () => (signedIn ? [200, { user: signedIn }] : [401, { error: 'Not authenticated' }]),
@@ -57,6 +59,8 @@ const defaultRoutes = {
   'get /traditions': () => [200, []],
   'get /entries': () => [200, { entries: [] }],
   'get /feedback': () => [200, { feedback: [] }],
+  'get /traditions/all': () => [200, []],
+  'get /traditions/tags': () => [200, { tags: ['oncampus', 'offcampus', 'event', 'sports'] }],
 };
 
 // jsdom has no showModal; these do what the app relies on, giving focus back on close as browsers do.
@@ -71,13 +75,14 @@ HTMLDialogElement.prototype.close = function close() {
 };
 // Nor object URLs.
 URL.createObjectURL = (file) => `blob:${file.name}`;
-URL.revokeObjectURL = () => {};
+URL.revokeObjectURL = (url) => revoked.push(url);
 
 beforeEach(() => {
   signedIn = null;
   routes = { ...defaultRoutes };
   requests = [];
   sent = [];
+  revoked = [];
 
   api.defaults.adapter = async (config) => {
     const key = `${config.method} ${config.url}`;
@@ -105,14 +110,16 @@ test('signed out, protected pages end on login', async () => {
   await expectPath('/login');
 });
 
-test('signed out, admin pages end on login', async () => {
-  renderAt('/admin');
+const adminPaths = ['/admin', '/admin/traditions/new', '/admin/traditions/1'];
+
+test.each(adminPaths)('signed out, %s ends on login', async (path) => {
+  renderAt(path);
   await expectPath('/login');
 });
 
-test('a student at /admin ends on /home', async () => {
+test.each(adminPaths)('a student at %s ends on /home', async (path) => {
   signedIn = student;
-  renderAt('/admin');
+  renderAt(path);
   await expectPath('/home');
 });
 
@@ -122,7 +129,7 @@ test('an admin at /home ends on /admin', async () => {
   await expectPath('/admin');
 });
 
-test.each(['/staff', '/help', '/admin/anything', '/completed'])('%s ends on the landing page', async (path) => {
+test.each(['/staff', '/help', '/admin/anything', '/admin/manage-traditions', '/completed'])('%s ends on the landing page', async (path) => {
   signedIn = admin;
   renderAt(path);
   await expectPath('/');
@@ -151,7 +158,13 @@ test('a failed logout stays on Profile and says so', async () => {
 
 test.each([
   ['/home', student, ['Traditions', 'Profile'], ['Log'], 'Traditions'],
-  ['/admin/feedback', admin, ['Home', 'Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Feedback'],
+  ['/admin', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Traditions'],
+  ['/admin/traditions/new', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Traditions'],
+  ['/admin/traditions/1', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Traditions'],
+  ['/admin/suggestions', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Suggestions'],
+  ['/admin/feedback', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Feedback'],
+  ['/profile/details', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Profile'],
+  ['/profile/photos', student, ['Traditions', 'Profile'], ['Log'], 'Profile'],
 ])('%s shows the tabs for its role with the current one marked', async (path, user, tabs, buttons, current) => {
   signedIn = user;
   renderAt(path);
@@ -987,6 +1000,9 @@ test('removing a photo asks first, then lands on Photos without it', async () =>
 
   await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
   expect(screen.getByText('Remove this entry? The photo is deleted.')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Keep' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
   await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
   await expectPath('/profile/photos');
@@ -1293,4 +1309,382 @@ test.each(helpScreens)('while %s is sending, the form, the back arrow and the ba
   await screen.findByRole('status');
   expect(screen.getByRole('link', { name: 'Back' }).getAttribute('aria-disabled')).toBeNull();
   expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(false);
+});
+
+const adminPickaxe = { ...pickaxe, is_active: true, seasonal: true, tags: [{ tag: 'oncampus' }, { tag: 'event' }] };
+const adminFountain = { ...fountain, is_active: true, seasonal: false };
+const adminRetired = { ...lightRail, is_active: false, seasonal: false };
+
+// The rows of the admin's list, as their text.
+function adminRows() {
+  return [...document.querySelectorAll('.admin-traditions a.row')].map((row) => row.textContent);
+}
+
+// The traditions the fake server holds; a create or an edit changes them, so the list loads the change.
+function serveTraditions(traditions) {
+  signedIn = admin;
+  routes['get /traditions/all'] = () => [200, traditions];
+  routes['post /traditions/upload-image'] = (config) => {
+    sent.push(config.data);
+    return [201, { image: '/uploads/traditions/new.webp' }];
+  };
+  routes['post /traditions'] = (config) => {
+    const body = JSON.parse(config.data);
+    sent.push(body);
+    const { tags, ...fields } = body;
+    traditions = [{ ...fields, tradition_id: 9, is_active: true, tags: tags.map((tag) => ({ tag })) }, ...traditions];
+    return [201, traditions[0]];
+  };
+  routes['patch /traditions/1'] = (config) => {
+    const body = JSON.parse(config.data);
+    sent.push(body);
+    traditions = traditions.map((t) => (t.tradition_id === 1 ? { ...t, ...body } : t));
+    return [200, { tradition: traditions.find((t) => t.tradition_id === 1) }];
+  };
+}
+
+test('the admin\'s list puts retired traditions last, marks them, and counts both', async () => {
+  serveTraditions([adminRetired, adminPickaxe, adminFountain]);
+  renderAt('/admin');
+
+  expect(await screen.findByText('2 listed, 1 retired')).toBeTruthy();
+  expect(adminRows()).toEqual([
+    'Add a tradition',
+    'Pass the PickaxeOn campus · Events · Seasonal',
+    'Fountain DipOn campus',
+    'Ride the Light RailOff campus · Retired',
+  ]);
+  expect([...document.querySelectorAll('.admin-traditions a.row')].map((row) => row.getAttribute('href'))).toEqual([
+    '/admin/traditions/new', '/admin/traditions/1', '/admin/traditions/2', '/admin/traditions/3',
+  ]);
+  expect(document.querySelector('.admin-tradition-retired').textContent).toContain('Ride the Light Rail');
+});
+
+test('searching the admin\'s list filters in the page, by text or tag', async () => {
+  serveTraditions([adminRetired, adminPickaxe, adminFountain]);
+  renderAt('/admin');
+  await screen.findByText('2 listed, 1 retired');
+
+  await userEvent.type(screen.getByLabelText('Search traditions'), 'off campus');
+  expect(adminRows()).toEqual(['Add a tradition', 'Ride the Light RailOff campus · Retired']);
+  await userEvent.clear(screen.getByLabelText('Search traditions'));
+  await userEvent.type(screen.getByLabelText('Search traditions'), 'zzz');
+  expect(adminRows()).toEqual(['Add a tradition']);
+  expect(screen.getByText('No traditions match.')).toBeTruthy();
+  expect(screen.getByText('2 listed, 1 retired')).toBeTruthy();
+  expect(requests.filter((r) => r === 'get /traditions/all')).toHaveLength(1);
+});
+
+test('the admin\'s list says when it could not load', async () => {
+  signedIn = admin;
+  routes['get /traditions/all'] = () => [500, { error: 'Server error' }];
+  renderAt('/admin');
+  await screen.findByText("Couldn't load the traditions.");
+  expect(screen.queryByText('Loading...')).toBeNull();
+});
+
+async function openNew() {
+  renderAt('/admin');
+  await userEvent.click(await screen.findByRole('link', { name: 'Add a tradition' }));
+  await screen.findByRole('heading', { name: 'New tradition' });
+  await screen.findByLabelText('Name');
+}
+
+async function fillNew() {
+  await userEvent.type(screen.getByLabelText('Name'), '  Test, ignore ');
+  await userEvent.type(screen.getByLabelText('Description'), 'Nothing.');
+}
+
+test('a new tradition uploads its banner, then posts it with the path, tags and seasonal, then lists it', async () => {
+  serveTraditions([adminPickaxe]);
+  await openNew();
+
+  await userEvent.upload(screen.getByLabelText('Choose banner'), dip);
+  expect(screen.getByAltText('Banner').getAttribute('src')).toBe('blob:dip.jpg');
+  expect(screen.getByLabelText('Change banner')).toBeTruthy();
+  await fillNew();
+  await userEvent.click(screen.getByLabelText('Sports'));
+  await userEvent.click(screen.getByLabelText('On campus'));
+  await userEvent.click(screen.getByLabelText('Seasonal'));
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await expectPath('/admin');
+  expect(sent[0].get('image').name).toBe('dip.jpg');
+  expect(sent[1]).toEqual({
+    title: 'Test, ignore',
+    description: 'Nothing.',
+    tags: ['oncampus', 'sports'],
+    seasonal: true,
+    image: '/uploads/traditions/new.webp',
+  });
+  expect(requests.indexOf('post /traditions/upload-image')).toBeLessThan(requests.indexOf('post /traditions'));
+  await screen.findByText('2 listed, 0 retired');
+  expect(adminRows()[1]).toBe('Test, ignoreOn campus · Sports · Seasonal');
+});
+
+test('a new tradition without a banner or a tag is not sent', async () => {
+  serveTraditions([]);
+  await openNew();
+  await fillNew();
+  await userEvent.click(screen.getByLabelText('On campus'));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Choose a banner.');
+
+  await userEvent.upload(screen.getByLabelText('Choose banner'), dip);
+  await userEvent.click(screen.getByLabelText('On campus'));
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByRole('alert').textContent).toBe('Choose at least one tag.');
+
+  expect(requests.some((r) => r.startsWith('post'))).toBe(false);
+  expect(window.location.pathname).toBe('/admin/traditions/new');
+});
+
+async function openPickaxe(traditions = [adminPickaxe, adminFountain]) {
+  serveTraditions(traditions);
+  renderAt('/admin');
+  await userEvent.click(await screen.findByRole('link', { name: /^Pass the Pickaxe/ }));
+  await screen.findByRole('heading', { name: 'Edit tradition' });
+  await screen.findByLabelText('Name');
+}
+
+test('an edit opens filled in, sends only what changed, and nothing when nothing did', async () => {
+  await openPickaxe();
+  expect(screen.getByLabelText('Name').value).toBe('Pass the Pickaxe');
+  expect(screen.getByAltText('Banner').getAttribute('src')).toBe(pickaxe.image);
+  expect(screen.getByLabelText('Events').checked).toBe(true);
+  expect(screen.getByLabelText('Sports').checked).toBe(false);
+  expect(screen.getByLabelText('Seasonal').checked).toBe(true);
+
+  // Untick and tick again: the same tags in another order are no change.
+  await userEvent.click(screen.getByLabelText('On campus'));
+  await userEvent.click(screen.getByLabelText('On campus'));
+  await userEvent.type(screen.getByLabelText('Name'), ' ');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await expectPath('/admin');
+  expect(requests.some((r) => r.startsWith('patch'))).toBe(false);
+
+  await userEvent.click(await screen.findByRole('link', { name: /^Pass the Pickaxe/ }));
+  await userEvent.clear(await screen.findByLabelText('Name'));
+  await userEvent.type(screen.getByLabelText('Name'), 'Rub the Pickaxe');
+  await userEvent.click(screen.getByLabelText('Seasonal'));
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await expectPath('/admin');
+  expect(sent).toEqual([{ title: 'Rub the Pickaxe', seasonal: false }]);
+  expect(await screen.findByRole('link', { name: /^Rub the Pickaxe/ })).toBeTruthy();
+});
+
+test('a new banner on an edit is uploaded and sent alone', async () => {
+  await openPickaxe();
+  await userEvent.upload(screen.getByLabelText('Change banner'), dip);
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await expectPath('/admin');
+  expect(sent[1]).toEqual({ image: '/uploads/traditions/new.webp' });
+});
+
+test('retiring asks first; Keep sends nothing, Retire sends it, and Restore brings it back', async () => {
+  await openPickaxe();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+  expect(screen.getByText('Students stop seeing it. Their photos stay.')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Keep' }));
+  expect(screen.queryByText('Students stop seeing it. Their photos stay.')).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Retire' }));
+  expect(requests.some((r) => r.startsWith('patch'))).toBe(false);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+
+  const restore = await screen.findByRole('button', { name: 'Restore' });
+  expect(document.activeElement).toBe(restore);
+  expect(screen.getByText('Retired')).toBeTruthy();
+  expect(window.location.pathname).toBe('/admin/traditions/1');
+  await userEvent.click(restore);
+
+  expect(document.activeElement).toBe(await screen.findByRole('button', { name: 'Retire' }));
+  expect(screen.queryByText('Retired')).toBeNull();
+  expect(sent).toEqual([{ is_active: false }, { is_active: true }]);
+});
+
+test('a failed save keeps the form and shows why', async () => {
+  await openPickaxe();
+  routes['patch /traditions/1'] = () => [400, { error: 'Title must be 1–120 characters' }];
+
+  await userEvent.type(screen.getByLabelText('Name'), '!');
+  await userEvent.upload(screen.getByLabelText('Change banner'), dip);
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Title must be 1–120 characters');
+  expect(window.location.pathname).toBe('/admin/traditions/1');
+  expect(screen.getByLabelText('Name').value).toBe('Pass the Pickaxe!');
+  expect(screen.getByAltText('Banner').getAttribute('src')).toBe('blob:dip.jpg');
+  expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(false);
+});
+
+test('while a tradition is saving, the form, the back arrow and the bar are disabled', async () => {
+  let answer;
+  await openPickaxe();
+  routes['patch /traditions/1'] = () => new Promise((resolve) => {
+    answer = () => resolve([200, { tradition: adminPickaxe }]);
+  });
+
+  await userEvent.type(screen.getByLabelText('Name'), '!');
+  // With the retire question open, so its button shows it is not the request that is out.
+  await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByLabelText('Name').disabled).toBe(true);
+  expect(screen.getByLabelText('On campus').disabled).toBe(true);
+  expect(screen.getByLabelText('Change banner').disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Retire' }).disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Keep' }).disabled).toBe(true);
+  expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(true);
+  await act(async () => answer());
+  await expectPath('/admin');
+});
+
+test.each(['/admin/traditions/999', '/admin/traditions/abc'])('%s says Not found. with the way back', async (path) => {
+  serveTraditions([adminPickaxe]);
+  renderAt(path);
+
+  await screen.findByText('Not found.');
+  expect(screen.queryByLabelText('Name')).toBeNull();
+  await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+  await expectPath('/admin');
+});
+
+test('with no traditions at all, the admin\'s list says so rather than that none match', async () => {
+  serveTraditions([]);
+  renderAt('/admin');
+  await screen.findByText('No traditions yet.');
+  expect(screen.queryByText('No traditions match.')).toBeNull();
+});
+
+test.each([
+  ['/admin/traditions/999', 'get /traditions/tags'],
+  ['/admin/traditions/1', 'get /traditions/all'],
+  ['/admin/traditions/new', 'get /traditions/tags'],
+])('%s says once that it could not load when %s fails', async (path, failing) => {
+  serveTraditions([adminPickaxe]);
+  routes[failing] = () => [500, { error: 'Server error' }];
+  renderAt(path);
+
+  await screen.findByText("Couldn't load this page.");
+  expect(screen.queryByText('Not found.')).toBeNull();
+  expect(screen.queryByText('Loading...')).toBeNull();
+  expect(screen.queryByLabelText('Name')).toBeNull();
+});
+
+test('a chosen banner\'s preview is revoked when another is chosen and when the screen goes', async () => {
+  serveTraditions([adminPickaxe]);
+  await openNew();
+
+  await userEvent.upload(screen.getByLabelText('Choose banner'), dip);
+  expect(revoked).toEqual([]);
+  await userEvent.upload(screen.getByLabelText('Change banner'), new File(['photo'], 'rail.jpg', { type: 'image/jpeg' }));
+  expect(revoked).toEqual(['blob:dip.jpg']);
+  await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+
+  await expectPath('/admin');
+  expect(revoked).toEqual(['blob:dip.jpg', 'blob:rail.jpg']);
+});
+
+test('a save retried after a failure does not upload the same banner again', async () => {
+  await openPickaxe();
+  const saveRoute = routes['patch /traditions/1'];
+  routes['patch /traditions/1'] = () => [500, { error: 'Server error' }];
+
+  await userEvent.upload(screen.getByLabelText('Change banner'), dip);
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByRole('alert');
+  routes['patch /traditions/1'] = saveRoute;
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await expectPath('/admin');
+  expect(requests.filter((r) => r === 'post /traditions/upload-image')).toHaveLength(1);
+  expect(sent.at(-1)).toEqual({ image: '/uploads/traditions/new.webp' });
+});
+
+// A browser moves focus off a button that becomes disabled; jsdom neither does nor lets it be blurred,
+// so focus is moved to the title instead.
+async function failPending(answer) {
+  await act(async () => screen.getByRole('heading', { name: 'Edit tradition' }).focus());
+  await act(async () => answer([500, { error: 'Server error' }]));
+}
+
+test('a failed retire keeps the question, shows why and gives focus back to Retire', async () => {
+  let answer;
+  await openPickaxe();
+  routes['patch /traditions/1'] = () => new Promise((resolve) => {
+    answer = resolve;
+  });
+
+  await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+  expect(screen.getByRole('button', { name: 'Retiring...' }).disabled).toBe(true);
+  await failPending(answer);
+
+  expect(screen.getByRole('alert').textContent).toBe('Server error');
+  const retire = screen.getByRole('button', { name: 'Retire' });
+  expect(retire.disabled).toBe(false);
+  expect(document.activeElement).toBe(retire);
+  expect(screen.getByText('Students stop seeing it. Their photos stay.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Keep' }).disabled).toBe(false);
+  expect(screen.queryByText('Retired')).toBeNull();
+});
+
+test('a failed restore stays retired, shows why and gives focus back to Restore', async () => {
+  let answer;
+  await openPickaxe([{ ...adminPickaxe, is_active: false }]);
+  routes['patch /traditions/1'] = () => new Promise((resolve) => {
+    answer = resolve;
+  });
+
+  await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
+  expect(screen.getByRole('button', { name: 'Restoring...' }).disabled).toBe(true);
+  await failPending(answer);
+
+  expect(screen.getByRole('alert').textContent).toBe('Server error');
+  const restore = screen.getByRole('button', { name: 'Restore' });
+  expect(restore.disabled).toBe(false);
+  expect(document.activeElement).toBe(restore);
+  expect(screen.getByText('Retired')).toBeTruthy();
+});
+
+// The tradition screen opened on top of the feedback inbox, so the browser's back button leaves it.
+async function openPickaxeOverFeedback() {
+  serveTraditions([adminPickaxe]);
+  window.history.pushState({}, '', '/admin/feedback');
+  renderAt('/admin/traditions/1');
+  await screen.findByLabelText('Name');
+}
+
+test.each([
+  ['a save', async () => {
+    await userEvent.type(screen.getByLabelText('Name'), '!');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  }],
+  ['a retire', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
+  }],
+])('%s answering after the screen is gone stays where the admin went', async (_name, act1) => {
+  let answer;
+  await openPickaxeOverFeedback();
+  routes['patch /traditions/1'] = () => new Promise((resolve) => {
+    answer = () => resolve([200, { tradition: { ...adminPickaxe, is_active: false } }]);
+  });
+  await act1();
+
+  await act(async () => window.history.back());
+  await expectPath('/admin/feedback');
+  const heading = await screen.findByRole('heading', { name: 'Feedback Management' });
+  await act(async () => answer());
+
+  expect(window.location.pathname).toBe('/admin/feedback');
+  expect(screen.getByRole('heading', { name: 'Feedback Management' })).toBe(heading);
+  expect(screen.queryByRole('alert')).toBeNull();
 });

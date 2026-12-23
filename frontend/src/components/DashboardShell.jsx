@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from '../session';
 import LogSheet from './LogSheet';
-import { CameraIcon, ChecklistIcon, HomeIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
+import { CameraIcon, ChecklistIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
 import './DashboardShell.css';
 
 const studentTabs = [
@@ -11,8 +11,9 @@ const studentTabs = [
 ];
 
 const adminTabs = [
-  { to: '/admin', label: 'Home', icon: <HomeIcon /> },
-  { to: '/admin/manage-traditions', label: 'Traditions', icon: <ChecklistIcon /> },
+  // A tab stays current on the screens under its address, or under `under` if it has one: the list is
+  // /admin itself, so its tab must not claim the suggestions and feedback under /admin too.
+  { to: '/admin', under: '/admin/traditions', label: 'Traditions', icon: <ChecklistIcon /> },
   { to: '/admin/suggestions', label: 'Suggestions', icon: <IdeaIcon /> },
   { to: '/admin/feedback', label: 'Feedback', icon: <MessageIcon /> },
   { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
@@ -23,8 +24,10 @@ const adminTabs = [
 function DashboardShell({ children, onLogged, busy }) {
   const { user } = useSession();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [logging, setLogging] = useState(false);
   const student = user.role !== 'admin';
+  const current = (tab) => pathname === tab.to || pathname.startsWith(`${tab.under ?? tab.to}/`);
 
   return (
     <>
@@ -32,11 +35,10 @@ function DashboardShell({ children, onLogged, busy }) {
         <span className="shell-brand">Norm&apos;s Bucket List</span>
         <nav className="shell-tabs" aria-label="Main">
           {(student ? studentTabs : adminTabs).map((tab) => (
-            // Profile stays marked on the screens under it; Home would otherwise be marked on every admin page.
-            <NavLink key={tab.to} to={tab.to} end={tab.to === '/admin'} className="shell-tab">
+            <Link key={tab.to} to={tab.to} className="shell-tab" aria-current={current(tab) ? 'page' : undefined}>
               {tab.icon}
               <span>{tab.label}</span>
-            </NavLink>
+            </Link>
           ))}
           {/* Last in the markup so keyboard order matches the top bar; on phones CSS moves it to the middle. */}
           {student && (

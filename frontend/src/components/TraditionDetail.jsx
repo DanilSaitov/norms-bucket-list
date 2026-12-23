@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import api, { photoUrl } from '../api';
 import { TAG_LABELS, tagNames } from '../traditions';
 import useMounted from '../useMounted';
@@ -15,6 +16,7 @@ export function EntryActions({ entry, onChange, onRemove, onBusy }) {
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState('');
   const busy = saving !== null;
+  const removeRow = useRef(null);
   const mounted = useMounted();
 
   useEffect(() => {
@@ -51,6 +53,11 @@ export function EntryActions({ entry, onChange, onRemove, onBusy }) {
     }
   };
 
+  const keep = () => {
+    flushSync(() => setRemoving(false));
+    removeRow.current.focus();
+  };
+
   let actions;
   if (draft !== null) {
     actions = (
@@ -68,7 +75,7 @@ export function EntryActions({ entry, onChange, onRemove, onBusy }) {
         <button type="button" className="button detail-remove" disabled={busy} onClick={remove}>
           {saving ? 'Removing...' : 'Remove'}
         </button>
-        <button type="button" className="button button-quiet" autoFocus disabled={busy} onClick={() => setRemoving(false)}>
+        <button type="button" className="button button-quiet" autoFocus disabled={busy} onClick={keep}>
           Keep
         </button>
       </div>
@@ -91,7 +98,7 @@ export function EntryActions({ entry, onChange, onRemove, onBusy }) {
           </button>
         </li>
         <li>
-          <button type="button" className="row row-danger" disabled={busy} onClick={() => setRemoving(true)}>
+          <button type="button" ref={removeRow} className="row row-danger" disabled={busy} onClick={() => setRemoving(true)}>
             <TrashIcon />
             Remove
           </button>

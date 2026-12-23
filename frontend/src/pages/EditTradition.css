@@ -1,0 +1,87 @@
+.tradition-state {
+  margin-left: auto;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+}
+
+.tradition-empty {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.tradition-banner {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-tint);
+}
+
+.tradition-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tradition-tags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tradition-tags legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tradition-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.tradition-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-green);
+}
+
+.tradition-hint {
+  margin: -6px 0 0 30px;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+}
+
+.tradition-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tradition-ask p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+.tradition-ask .button {
+  flex: 1 1 auto;
+}
+
+.tradition-retire {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+}
+
+@media (min-width: 768px) {
+  .tradition-tags {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

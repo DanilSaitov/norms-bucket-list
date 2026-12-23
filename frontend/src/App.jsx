@@ -12,11 +12,11 @@ import Profile from './pages/Profile';
 import Photos, { Photo } from './pages/Photos';
 import Collage from './pages/Collage';
 import EditDetails, { ChangePassword } from './pages/Account';
-import StaffDashboard from './pages/StaffDashboard';
 import SuggestTradition, { Feedback } from './pages/HelpUs';
+import AdminTraditions from './pages/AdminTraditions';
+import EditTradition from './pages/EditTradition';
 import AdminFeedback from './pages/AdminFeedback';
 import AdminSuggestions from './pages/AdminSuggestions';
-import ManageTraditions from './pages/ManageTraditions';
 
 // Without a role, any signed-in user may pass. Every signed-in page re-reads the session, as another
 // tab may have signed out or in as someone else; a different account remounts the page.
@@ -61,9 +61,10 @@ function App() {
           </Route>
 
           <Route element={<Guard role="admin" />}>
-            <Route path="/admin" element={<StaffDashboard />} />
+            <Route path="/admin" element={<AdminTraditions />} />
+            <Route path="/admin/traditions/new" element={<EditTradition />} />
+            <Route path="/admin/traditions/:traditionId" element={<EditTradition />} />
             <Route path="/admin/suggestions" element={<AdminSuggestions />} />
-            <Route path="/admin/manage-traditions" element={<ManageTraditions />} />
             <Route path="/admin/feedback" element={<AdminFeedback />} />
           </Route>
 

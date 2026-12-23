@@ -62,41 +62,6 @@
   stroke-linecap: round;
 }
 
-.home-search {
-  display: flex;
-  align-items: center;
-  height: 44px;
-  padding-left: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-ink-soft);
-}
-
-.home-search > svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
-
-.home-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0 var(--space-2);
-  border: 0;
-  background: none;
-  color: var(--color-ink);
-}
-
-.home-search input:focus {
-  outline: none;
-}
-
-.home-search:focus-within {
-  outline: 2px solid var(--color-gold-light);
-  outline-offset: 2px;
-}
-
 .home-filter {
   position: relative;
   flex: none;

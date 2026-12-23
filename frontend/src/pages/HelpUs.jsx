@@ -56,7 +56,7 @@ function SuggestTradition() {
     <DashboardShell busy={sending}>
       <form className="screen-form" onSubmit={submit}>
         <ScreenBar back="/profile" title="Suggest a tradition" busy={sending} />
-        <p className="help-lead">Know one we missed? It goes to the admin.</p>
+        <p className="help-lead">Want to see a tradition be added? Tell us more below!</p>
         <label className="field">
           Name
           <input maxLength={255} {...field('title')} />
