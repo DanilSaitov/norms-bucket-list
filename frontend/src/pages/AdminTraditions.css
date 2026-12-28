@@ -10,14 +10,6 @@
   padding-bottom: var(--space-4);
 }
 
-.admin-traditions-title {
-  margin: 0;
-  font-size: 2.125rem;
-  font-weight: 800;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
 .admin-traditions-count {
   margin: var(--space-1) 0 0;
   color: var(--color-on-green-soft);

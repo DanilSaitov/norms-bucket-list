@@ -62,6 +62,13 @@ export const MessageIcon = () => (
   </Icon>
 );
 
+export const InboxIcon = () => (
+  <Icon>
+    <path d="M3.5 13.5L6 5.5h12l2.5 8v5h-17z" />
+    <path d="M3.5 13.5h5l1 2h5l1-2h5" />
+  </Icon>
+);
+
 export const CheckIcon = () => (
   <Icon>
     <path d="M5 12.5l4.5 4.5L19 7.5" />

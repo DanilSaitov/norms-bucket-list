@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from '../session';
 import LogSheet from './LogSheet';
-import { CameraIcon, ChecklistIcon, IdeaIcon, MessageIcon, PersonIcon } from './icons';
+import { CameraIcon, ChecklistIcon, InboxIcon, PersonIcon } from './icons';
 import './DashboardShell.css';
 
 const studentTabs = [
@@ -12,10 +12,9 @@ const studentTabs = [
 
 const adminTabs = [
   // A tab stays current on the screens under its address, or under `under` if it has one: the list is
-  // /admin itself, so its tab must not claim the suggestions and feedback under /admin too.
+  // /admin itself, so its tab must not claim the inbox under /admin too.
   { to: '/admin', under: '/admin/traditions', label: 'Traditions', icon: <ChecklistIcon /> },
-  { to: '/admin/suggestions', label: 'Suggestions', icon: <IdeaIcon /> },
-  { to: '/admin/feedback', label: 'Feedback', icon: <MessageIcon /> },
+  { to: '/admin/inbox', label: 'Inbox', icon: <InboxIcon /> },
   { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
 ];
 

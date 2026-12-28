@@ -237,7 +237,7 @@ test.each([
 test('deleting a user deletes their entries, suggestions and feedback', async () => {
   const user = await prisma.user.findUnique({ where: { username: 'other' } });
   await prisma.suggestion.create({ data: { user_id: user.user_id, title: 'Idea', description: 'An idea.' } });
-  await prisma.feedback.create({ data: { user_id: user.user_id, subject: 'Hi', message: 'Hello.' } });
+  await prisma.feedback.create({ data: { user_id: user.user_id, message: 'Hello.' } });
   const where = { user_id: user.user_id };
   expect(await prisma.entry.count({ where })).toBe(1);
 

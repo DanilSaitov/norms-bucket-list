@@ -74,17 +74,13 @@ function SuggestTradition() {
 }
 
 export function Feedback() {
-  const { field, submit, sending, error, sent, sentLine } = useSend('/feedback', { subject: '', message: '' });
+  const { field, submit, sending, error, sent, sentLine } = useSend('/feedback', { message: '' });
 
   return (
     <DashboardShell busy={sending}>
       <form className="screen-form" onSubmit={submit}>
         <ScreenBar back="/profile" title="Send feedback" busy={sending} />
         <p className="help-lead">Something broken, missing or confusing? Tell us.</p>
-        <label className="field">
-          Subject
-          <input maxLength={100} {...field('subject')} />
-        </label>
         <label className="field">
           Message
           <textarea rows={5} maxLength={1000} {...field('message')} />

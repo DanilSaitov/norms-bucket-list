@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import api from '../api';
 import DashboardShell from '../components/DashboardShell';
 import PhotoPicker from '../components/PhotoPicker';
@@ -20,12 +20,16 @@ const fieldsOf = (tradition) => ({
   seasonal: tradition.seasonal,
 });
 
-function TraditionScreen({ traditionId }) {
+// A suggestion, if given, fills in a new tradition; saving approves it and returns to the inbox.
+function TraditionScreen({ traditionId, suggestion }) {
   const isNew = traditionId === undefined;
   const navigate = useNavigate();
+  const done = suggestion ? '/admin/inbox' : '/admin';
   // The tradition as the server has it: undefined until it answers, null if there is no such one.
   const [tradition, setTradition] = useState(isNew ? blank : undefined);
-  const [fields, setFields] = useState(isNew ? fieldsOf(blank) : null);
+  const [fields, setFields] = useState(
+    isNew ? fieldsOf(suggestion ? { ...blank, title: suggestion.title, description: suggestion.description } : blank) : null,
+  );
   const [tagList, setTagList] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   // The chosen file and its preview URL, which is revoked when another is chosen or the screen goes.
@@ -69,10 +73,13 @@ function TraditionScreen({ traditionId }) {
   const toggleTag = (tag) => set('tags', fields.tags.includes(tag) ? fields.tags.filter((t) => t !== tag) : [...fields.tags, tag].sort());
 
   // control, if given, is the button that sent the request; it was disabled meanwhile and gets focus back.
+  // From a suggestion, a 404 means it was added or dismissed elsewhere since this screen opened.
   const fail = (err, control) => {
     if (!mounted.current) return;
     flushSync(() => {
-      setError(err.response?.data?.error || 'Could not save it. Try again.');
+      setError(suggestion && err.response?.status === 404
+        ? 'Already handled.'
+        : err.response?.data?.error || 'Could not save it. Try again.');
       setSaving(null);
     });
     control?.current.focus();
@@ -108,9 +115,9 @@ function TraditionScreen({ traditionId }) {
         uploaded.current = { file: banner.file, image: (await api.post('/traditions/upload-image', form)).data.image };
       }
       if (banner) changes.image = uploaded.current.image;
-      if (isNew) await api.post('/traditions', changes);
+      if (isNew) await api.post('/traditions', suggestion ? { ...changes, suggestion_id: suggestion.suggestion_id } : changes);
       else await api.patch(`/traditions/${traditionId}`, changes);
-      if (mounted.current) navigate('/admin', { replace: true });
+      if (mounted.current) navigate(done, { replace: true });
     } catch (err) {
       fail(err);
     }
@@ -176,7 +183,7 @@ function TraditionScreen({ traditionId }) {
   return (
     <DashboardShell busy={busy}>
       <form className="screen-form" onSubmit={save}>
-        <ScreenBar back="/admin" title={isNew ? 'New tradition' : 'Edit tradition'} busy={busy}>
+        <ScreenBar back={suggestion ? `/admin/inbox/suggestions/${suggestion.suggestion_id}` : '/admin'} title={isNew ? 'New tradition' : 'Edit tradition'} busy={busy}>
           {tradition?.is_active === false && <span className="tradition-state">Retired</span>}
         </ScreenBar>
 
@@ -230,10 +237,12 @@ function TraditionScreen({ traditionId }) {
   );
 }
 
-// Keyed on the address, so moving from one tradition to another starts afresh.
+// Keyed on the address, so moving from one tradition to another starts afresh. A suggestion's screen
+// sends its suggestion along in the history entry's state.
 function EditTradition() {
   const { traditionId } = useParams();
-  return <TraditionScreen key={traditionId ?? 'new'} traditionId={traditionId} />;
+  const { state } = useLocation();
+  return <TraditionScreen key={traditionId ?? 'new'} traditionId={traditionId} suggestion={state?.suggestion} />;
 }
 
 export default EditTradition;

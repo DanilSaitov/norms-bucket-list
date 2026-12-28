@@ -1,13 +1,10 @@
 const prisma = require('../config/database');
 
 async function submitFeedback(req, res) {
-  const { subject, message } = req.body;
-
   const feedback = await prisma.feedback.create({
     data: {
       user_id: req.userId,
-      subject,
-      message,
+      message: req.body.message,
     },
   });
 
@@ -33,16 +30,9 @@ async function getAllFeedback(req, res) {
 }
 
 async function updateFeedbackStatus(req, res) {
-  const { status } = req.body;
-
-  const validStatuses = ['unread', 'read'];
-  if (!validStatuses.includes(status)) {
-    return res.status(400).json({ error: 'Invalid status. Must be one of: unread, read' });
-  }
-
   const updatedFeedback = await prisma.feedback.update({
     where: { feedback_id: req.params.feedbackId },
-    data: { status },
+    data: { status: req.body.status },
     include: {
       user: {
         select: {

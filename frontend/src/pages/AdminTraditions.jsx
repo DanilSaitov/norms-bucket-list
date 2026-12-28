@@ -30,7 +30,7 @@ function AdminTraditions() {
       <div className="admin-traditions">
         <header className="page-header admin-traditions-header">
           <div>
-            <h1 className="admin-traditions-title">Traditions</h1>
+            <h1 className="page-title">Traditions</h1>
             {traditions && <p className="admin-traditions-count">{traditions.length - retired} listed, {retired} retired</p>}
           </div>
           <div className="header-search admin-traditions-search">

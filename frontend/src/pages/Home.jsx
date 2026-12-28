@@ -103,7 +103,7 @@ function Home() {
       <header className="page-header home-header">
         <div className="home-heading">
           <div>
-            <h1 className="home-title">Traditions</h1>
+            <h1 className="page-title">Traditions</h1>
             {counted && <p className="home-left">{done === total ? 'All done.' : `${total - done} to go`}</p>}
           </div>
           {counted && <Ring done={done} total={total} />}
@@ -130,7 +130,7 @@ function Home() {
         </div>
       </header>
 
-      <div className="home-views" role="radiogroup" aria-label="Show">
+      <div className="switch home-views" role="radiogroup" aria-label="Show">
         {views.map(([value, label, count]) => (
           <label key={value}>
             <input type="radio" name="view" checked={view === value} onChange={() => setView(value)} />

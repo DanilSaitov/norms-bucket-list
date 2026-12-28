@@ -7,14 +7,14 @@ const idParam = require('../middleware/idParam');
 const validate = require('../middleware/validate');
 
 const feedbackSchema = z.object({
-  subject: z.string({ error: 'Subject is required' })
-    .trim()
-    .min(1, 'Subject is required')
-    .max(100, 'Subject must be 100 characters or less'),
   message: z.string({ error: 'Message is required' })
     .trim()
     .min(1, 'Message is required')
     .max(1000, 'Message must be 1000 characters or less'),
+});
+
+const statusSchema = z.object({
+  status: z.enum(['unread', 'read'], { error: 'Status must be unread or read' }),
 });
 
 router.post('/', authenticate, (req, res, next) => {
@@ -24,6 +24,6 @@ router.post('/', authenticate, (req, res, next) => {
   next();
 }, validate(feedbackSchema), feedbackController.submitFeedback);
 router.get('/', authenticate, requireRole('admin'), feedbackController.getAllFeedback);
-router.patch('/:feedbackId/status', authenticate, requireRole('admin'), idParam('feedbackId'), feedbackController.updateFeedbackStatus);
+router.patch('/:feedbackId/status', authenticate, requireRole('admin'), idParam('feedbackId'), validate(statusSchema), feedbackController.updateFeedbackStatus);
 
 module.exports = router;

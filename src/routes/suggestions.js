@@ -17,6 +17,10 @@ const suggestionSchema = z.object({
     .max(1000, 'Description must be 1000 characters or less'),
 });
 
+const reviewSchema = z.object({
+  action: z.literal('deny', { error: 'Action must be deny' }),
+});
+
 router.post('/suggestions', authenticate, validate(suggestionSchema), suggestionsController.submitTraditionSuggestion);
 router.get('/suggestions', authenticate, requireRole('admin'), suggestionsController.getTraditionSuggestions);
 router.patch(
@@ -24,6 +28,7 @@ router.patch(
   authenticate,
   requireRole('admin'),
   idParam('suggestionId'),
+  validate(reviewSchema),
   suggestionsController.reviewTraditionSuggestion,
 );
 

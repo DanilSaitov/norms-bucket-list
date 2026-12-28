@@ -26,7 +26,11 @@ const fields = {
   seasonal: z.boolean({ error: 'Seasonal must be true or false' }),
 };
 
-const createSchema = z.object({ ...fields, seasonal: fields.seasonal.default(false) });
+const createSchema = z.object({
+  ...fields,
+  seasonal: fields.seasonal.default(false),
+  suggestion_id: z.int({ error: 'Invalid suggestion id' }).positive('Invalid suggestion id').max(idParam.MAX_ID, 'Invalid suggestion id').optional(),
+});
 
 const updateSchema = z.object({
   ...fields,

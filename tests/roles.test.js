@@ -50,7 +50,7 @@ test.each(removed)('%s %s is gone', async (method, path) => {
 });
 
 test('feedback status accepts read and rejects responded', async () => {
-  const created = await student.post('/api/feedback').send({ subject: 'Map', message: 'Add a campus map.' });
+  const created = await student.post('/api/feedback').send({ message: 'Add a campus map.' });
   expect(created.status).toBe(201);
   const id = created.body.feedback.feedback_id;
 

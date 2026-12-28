@@ -41,31 +41,13 @@ async function getTraditionSuggestions(req, res) {
   return res.json({ suggestions });
 }
 
+// Only dismisses: approving is creating the tradition. A suggestion that is gone or no longer pending,
+// even one handled a moment ago elsewhere, matches nothing (P2025, a 404).
 async function reviewTraditionSuggestion(req, res) {
-  const suggestionId = req.params.suggestionId;
-  const { action, admin_comment } = req.body;
-
-  if (!['approve', 'deny'].includes(action)) {
-    return res.status(400).json({ error: 'Action must be "approve" or "deny"' });
-  }
-
-  const suggestion = await prisma.suggestion.findUnique({
-    where: { suggestion_id: suggestionId },
-  });
-
-  if (!suggestion) {
-    return res.status(404).json({ error: 'Suggestion not found' });
-  }
-
-  if (suggestion.status !== 'pending') {
-    return res.status(400).json({ error: 'Suggestion has already been reviewed' });
-  }
-
-  const updatedSuggestion = await prisma.suggestion.update({
-    where: { suggestion_id: suggestionId },
+  const suggestion = await prisma.suggestion.update({
+    where: { suggestion_id: req.params.suggestionId, status: 'pending' },
     data: {
-      status: action === 'approve' ? 'approved' : 'denied',
-      admin_comment: admin_comment || null,
+      status: 'denied',
       reviewed_at: new Date(),
       reviewed_by: req.userId,
     },
@@ -81,7 +63,7 @@ async function reviewTraditionSuggestion(req, res) {
     },
   });
 
-  return res.json({ suggestion: updatedSuggestion });
+  return res.json({ suggestion });
 }
 
 module.exports = {

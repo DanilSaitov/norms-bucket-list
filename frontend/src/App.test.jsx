@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { beforeEach, expect, test } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -59,6 +60,7 @@ const defaultRoutes = {
   'get /traditions': () => [200, []],
   'get /entries': () => [200, { entries: [] }],
   'get /feedback': () => [200, { feedback: [] }],
+  'get /traditions/suggestions': () => [200, { suggestions: [] }],
   'get /traditions/all': () => [200, []],
   'get /traditions/tags': () => [200, { tags: ['oncampus', 'offcampus', 'event', 'sports'] }],
 };
@@ -110,7 +112,10 @@ test('signed out, protected pages end on login', async () => {
   await expectPath('/login');
 });
 
-const adminPaths = ['/admin', '/admin/traditions/new', '/admin/traditions/1'];
+const adminPaths = [
+  '/admin', '/admin/traditions/new', '/admin/traditions/1',
+  '/admin/inbox', '/admin/inbox/suggestions/1', '/admin/inbox/feedback/1',
+];
 
 test.each(adminPaths)('signed out, %s ends on login', async (path) => {
   renderAt(path);
@@ -129,7 +134,7 @@ test('an admin at /home ends on /admin', async () => {
   await expectPath('/admin');
 });
 
-test.each(['/staff', '/help', '/admin/anything', '/admin/manage-traditions', '/completed'])('%s ends on the landing page', async (path) => {
+test.each(['/staff', '/help', '/admin/anything', '/admin/manage-traditions', '/completed', '/admin/suggestions', '/admin/feedback'])('%s ends on the landing page', async (path) => {
   signedIn = admin;
   renderAt(path);
   await expectPath('/');
@@ -158,12 +163,13 @@ test('a failed logout stays on Profile and says so', async () => {
 
 test.each([
   ['/home', student, ['Traditions', 'Profile'], ['Log'], 'Traditions'],
-  ['/admin', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Traditions'],
-  ['/admin/traditions/new', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Traditions'],
-  ['/admin/traditions/1', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Traditions'],
-  ['/admin/suggestions', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Suggestions'],
-  ['/admin/feedback', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Feedback'],
-  ['/profile/details', admin, ['Traditions', 'Suggestions', 'Feedback', 'Profile'], [], 'Profile'],
+  ['/admin', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Traditions'],
+  ['/admin/traditions/new', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Traditions'],
+  ['/admin/traditions/1', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Traditions'],
+  ['/admin/inbox', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Inbox'],
+  ['/admin/inbox/suggestions/1', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Inbox'],
+  ['/admin/inbox/feedback/1', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Inbox'],
+  ['/profile/details', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Profile'],
   ['/profile/photos', student, ['Traditions', 'Profile'], ['Log'], 'Profile'],
 ])('%s shows the tabs for its role with the current one marked', async (path, user, tabs, buttons, current) => {
   signedIn = user;
@@ -1196,13 +1202,14 @@ test('leaving by the browser\'s back button mid-save stays where the user went',
   renderAt('/profile/details');
   await userEvent.type(await screen.findByLabelText('First name'), 'antha');
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
 
   await act(async () => window.history.back());
   await expectPath('/home');
   await act(async () => answer());
 
+  expect(await screen.findByRole('heading', { name: 'Traditions' })).toBeTruthy();
   expect(window.location.pathname).toBe('/home');
-  expect(screen.getByRole('heading', { name: 'Traditions' })).toBeTruthy();
 });
 
 test('a new avatar is sent at once and shows, and Remove takes it away', async () => {
@@ -1238,7 +1245,7 @@ test('a failed avatar upload says why and keeps the old avatar', async () => {
 
 const helpScreens = [
   ['Suggest a tradition', '/suggest', 'post /traditions/suggestions', [['Name', 'title'], ['What is it?', 'description']]],
-  ['Send feedback', '/feedback', 'post /feedback', [['Subject', 'subject'], ['Message', 'message']]],
+  ['Send feedback', '/feedback', 'post /feedback', [['Message', 'message']]],
 ];
 
 async function openHelp(title) {
@@ -1542,6 +1549,7 @@ test('while a tradition is saving, the form, the back arrow and the bar are disa
   expect(screen.getByRole('button', { name: 'Retire' }).disabled).toBe(true);
   expect(screen.getByRole('button', { name: 'Keep' }).disabled).toBe(true);
   expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(true);
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
   await act(async () => answer());
   await expectPath('/admin');
 });
@@ -1613,6 +1621,7 @@ test('a save retried after a failure does not upload the same banner again', asy
 async function failPending(answer) {
   await act(async () => screen.getByRole('heading', { name: 'Edit tradition' }).focus());
   await act(async () => answer([500, { error: 'Server error' }]));
+  await screen.findByRole('alert');
 }
 
 test('a failed retire keeps the question, shows why and gives focus back to Retire', async () => {
@@ -1625,6 +1634,7 @@ test('a failed retire keeps the question, shows why and gives focus back to Reti
   await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
   await userEvent.click(screen.getByRole('button', { name: 'Retire' }));
   expect(screen.getByRole('button', { name: 'Retiring...' }).disabled).toBe(true);
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
   await failPending(answer);
 
   expect(screen.getByRole('alert').textContent).toBe('Server error');
@@ -1645,6 +1655,7 @@ test('a failed restore stays retired, shows why and gives focus back to Restore'
 
   await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
   expect(screen.getByRole('button', { name: 'Restoring...' }).disabled).toBe(true);
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
   await failPending(answer);
 
   expect(screen.getByRole('alert').textContent).toBe('Server error');
@@ -1654,10 +1665,10 @@ test('a failed restore stays retired, shows why and gives focus back to Restore'
   expect(screen.getByText('Retired')).toBeTruthy();
 });
 
-// The tradition screen opened on top of the feedback inbox, so the browser's back button leaves it.
-async function openPickaxeOverFeedback() {
+// The tradition screen opened on top of the inbox, so the browser's back button leaves it.
+async function openPickaxeOverInbox() {
   serveTraditions([adminPickaxe]);
-  window.history.pushState({}, '', '/admin/feedback');
+  window.history.pushState({}, '', '/admin/inbox');
   renderAt('/admin/traditions/1');
   await screen.findByLabelText('Name');
 }
@@ -1673,18 +1684,339 @@ test.each([
   }],
 ])('%s answering after the screen is gone stays where the admin went', async (_name, act1) => {
   let answer;
-  await openPickaxeOverFeedback();
+  await openPickaxeOverInbox();
   routes['patch /traditions/1'] = () => new Promise((resolve) => {
     answer = () => resolve([200, { tradition: { ...adminPickaxe, is_active: false } }]);
   });
   await act1();
 
   await act(async () => window.history.back());
-  await expectPath('/admin/feedback');
-  const heading = await screen.findByRole('heading', { name: 'Feedback Management' });
+  await expectPath('/admin/inbox');
+  const heading = await screen.findByRole('heading', { name: 'Inbox' });
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
   await act(async () => answer());
 
-  expect(window.location.pathname).toBe('/admin/feedback');
-  expect(screen.getByRole('heading', { name: 'Feedback Management' })).toBe(heading);
+  expect(window.location.pathname).toBe('/admin/inbox');
+  expect(screen.getByRole('heading', { name: 'Inbox' })).toBe(heading);
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+const sender = { user_id: 1, username: 'sam', first_name: 'Sam', last_name: 'Lee' };
+const rockSuggestion = {
+  suggestion_id: 3,
+  title: 'Paint the rock',
+  description: 'Paint the rock by the library.',
+  status: 'pending',
+  submitted_at: '2026-12-20T12:00:00.000Z',
+  reviewed_at: null,
+  user: sender,
+};
+const swimSuggestion = {
+  ...rockSuggestion,
+  suggestion_id: 2,
+  title: 'Night swim',
+  status: 'denied',
+  submitted_at: '2026-12-10T12:00:00.000Z',
+  reviewed_at: '2026-12-12T12:00:00.000Z',
+};
+const wallSuggestion = {
+  ...rockSuggestion,
+  suggestion_id: 1,
+  title: 'Climb the wall',
+  status: 'approved',
+  submitted_at: '2026-12-01T12:00:00.000Z',
+  reviewed_at: '2026-12-02T12:00:00.000Z',
+};
+const mapFeedback = {
+  feedback_id: 5,
+  message: 'Add a campus map.\nWith the dorms on it.',
+  status: 'unread',
+  submitted_at: '2026-12-18T12:00:00.000Z',
+  user: sender,
+};
+const praiseFeedback = { ...mapFeedback, feedback_id: 4, message: 'Logging is quick.', status: 'read', submitted_at: '2026-12-15T12:00:00.000Z' };
+
+// The inbox the fake server holds, signed in as the admin; the requests that change it are recorded in sent.
+function serveInbox(suggestions = [rockSuggestion, swimSuggestion, wallSuggestion], feedback = [mapFeedback, praiseFeedback]) {
+  signedIn = admin;
+  routes['get /traditions/suggestions'] = () => [200, { suggestions }];
+  routes['get /feedback'] = () => [200, { feedback }];
+  for (const s of suggestions) {
+    routes[`patch /traditions/suggestions/${s.suggestion_id}/review`] = (config) => {
+      sent.push(JSON.parse(config.data));
+      return [200, { suggestion: { ...s, status: 'denied' } }];
+    };
+  }
+  for (const f of feedback) {
+    routes[`patch /feedback/${f.feedback_id}/status`] = (config) => {
+      sent.push(JSON.parse(config.data));
+      return [200, { feedback: { ...f, ...JSON.parse(config.data) } }];
+    };
+  }
+}
+
+function inboxRows() {
+  return [...document.querySelectorAll('.inbox a.row')].map((row) => row.textContent);
+}
+
+test('the inbox shows the new ones first by default, both kinds newest first, with the counts', async () => {
+  serveInbox();
+  renderAt('/admin/inbox');
+
+  expect(await screen.findByText('2 new')).toBeTruthy();
+  expect(screen.getByLabelText('New 2').checked).toBe(true);
+  expect(screen.getByLabelText('All 5').checked).toBe(false);
+  expect(inboxRows()).toEqual([
+    'Paint the rockSuggestion from Sam Lee · Dec 20New',
+    'Add a campus map. With the dorms on it.Feedback from Sam Lee · Dec 18New',
+  ]);
+  expect([...document.querySelectorAll('.inbox a.row')].map((row) => row.getAttribute('href'))).toEqual([
+    '/admin/inbox/suggestions/3', '/admin/inbox/feedback/5',
+  ]);
+  expect(document.querySelectorAll('.inbox-new')).toHaveLength(2);
+
+  await userEvent.click(screen.getByLabelText('All 5'));
+  expect(inboxRows()).toEqual([
+    'Paint the rockSuggestion from Sam Lee · Dec 20New',
+    'Add a campus map. With the dorms on it.Feedback from Sam Lee · Dec 18New',
+    'Logging is quick.Feedback from Sam Lee · Dec 15',
+    'Night swimSuggestion from Sam Lee · Dec 10Dismissed',
+    'Climb the wallSuggestion from Sam Lee · Dec 1Added',
+  ]);
+  expect(document.querySelectorAll('.inbox-new')).toHaveLength(2);
+});
+
+test('the inbox says when nothing is new', async () => {
+  serveInbox([swimSuggestion], []);
+  renderAt('/admin/inbox');
+
+  expect(await screen.findByText('Nothing new.')).toBeTruthy();
+  expect(screen.getByText('0 new')).toBeTruthy();
+  await userEvent.click(screen.getByLabelText('All 1'));
+  expect(screen.queryByText('Nothing new.')).toBeNull();
+  expect(inboxRows()).toHaveLength(1);
+});
+
+test('the inbox says when there is nothing at all', async () => {
+  serveInbox([], []);
+  renderAt('/admin/inbox');
+
+  await screen.findByText('Nothing new.');
+  await userEvent.click(screen.getByLabelText('All 0'));
+  expect(screen.getByText('Nothing here yet.')).toBeTruthy();
+});
+
+test('the inbox says when it could not load, and claims nothing before it answers', async () => {
+  let answer;
+  serveInbox();
+  routes['get /feedback'] = () => new Promise((resolve) => {
+    answer = resolve;
+  });
+  renderAt('/admin/inbox');
+
+  expect((await screen.findByLabelText('New')).checked).toBe(true);
+  expect(screen.getByText('Loading...')).toBeTruthy();
+  expect(screen.queryByText('Nothing new.')).toBeNull();
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
+  await act(async () => answer([500, { error: 'Server error' }]));
+
+  expect(await screen.findByText("Couldn't load the inbox.")).toBeTruthy();
+  expect(screen.queryByText('Loading...')).toBeNull();
+  expect(screen.queryByText('Nothing new.')).toBeNull();
+});
+
+async function openRock() {
+  serveInbox();
+  renderAt('/admin/inbox');
+  await userEvent.click(await screen.findByRole('link', { name: /^Paint the rock/ }));
+  await screen.findByRole('heading', { name: 'Paint the rock' });
+}
+
+test('a suggestion opens on its own screen with what was suggested, by whom and when', async () => {
+  await openRock();
+
+  expect(window.location.pathname).toBe('/admin/inbox/suggestions/3');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Suggestion' }));
+  expect(screen.getByText('Paint the rock by the library.')).toBeTruthy();
+  expect(screen.getByText('From Sam Lee · Dec 20, 2026')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Turn into a tradition' }).getAttribute('href')).toBe('/admin/traditions/new');
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/admin/inbox');
+});
+
+test('dismissing asks first; Keep sends nothing, Dismiss sends deny and returns to the inbox', async () => {
+  await openRock();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(screen.getByText('Dismiss this suggestion?')).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Turn into a tradition' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Keep' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(sent).toEqual([]);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+  await expectPath('/admin/inbox');
+  expect(sent).toEqual([{ action: 'deny' }]);
+  expect(await screen.findByRole('heading', { name: 'Inbox' })).toBeTruthy();
+});
+
+test('a failed dismiss shows why, keeps the question and gives focus back to Dismiss', async () => {
+  let answer;
+  await openRock();
+  routes['patch /traditions/suggestions/3/review'] = () => new Promise((resolve) => {
+    answer = resolve;
+  });
+
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(screen.getByRole('button', { name: 'Dismissing...' }).disabled).toBe(true);
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('aria-disabled')).toBe('true');
+  expect(document.querySelector('.shell-bar').hasAttribute('inert')).toBe(true);
+  await act(async () => screen.getByRole('heading', { name: 'Suggestion' }).focus());
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
+  await act(async () => answer([500, { error: 'Server error' }]));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Server error');
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(screen.getByText('Dismiss this suggestion?')).toBeTruthy();
+  expect(window.location.pathname).toBe('/admin/inbox/suggestions/3');
+});
+
+test.each([
+  [2, 'Dismissed Dec 12, 2026'],
+  [1, 'Added Dec 2, 2026'],
+])('handled suggestion %s shows its outcome and date and no actions', async (id, outcome) => {
+  serveInbox();
+  renderAt(`/admin/inbox/suggestions/${id}`);
+
+  expect(await screen.findByText(outcome)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Turn into a tradition' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+});
+
+test.each([
+  '/admin/inbox/suggestions/999', '/admin/inbox/suggestions/abc', '/admin/inbox/feedback/999', '/admin/inbox/feedback/abc',
+])('%s says Not found. with the way back', async (path) => {
+  serveInbox();
+  renderAt(path);
+
+  await screen.findByText('Not found.');
+  expect(sent).toEqual([]);
+  await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+  await expectPath('/admin/inbox');
+});
+
+test('unread feedback opens whole and is marked read once, even under StrictMode', async () => {
+  serveInbox();
+  window.history.pushState({}, '', '/admin/inbox/feedback/5');
+  render(<StrictMode><App /></StrictMode>);
+
+  const message = await screen.findByText(/^Add a campus map\./);
+  expect(message.textContent).toBe('Add a campus map.\nWith the dorms on it.');
+  expect(screen.getByText('From Sam Lee · Dec 18, 2026')).toBeTruthy();
+  await waitFor(() => expect(sent).toEqual([{ status: 'read' }]));
+  expect(requests.filter((r) => r === 'patch /feedback/5/status')).toHaveLength(1);
+});
+
+test('feedback already read is not sent again', async () => {
+  serveInbox();
+  renderAt('/admin/inbox/feedback/4');
+
+  await screen.findByText('Logging is quick.');
+  expect(screen.getByRole('button', { name: 'Mark as unread' })).toBeTruthy();
+  expect(requests.some((r) => r.startsWith('patch'))).toBe(false);
+});
+
+test('Mark as unread sends it and returns to the inbox; a failure says why and stays', async () => {
+  serveInbox();
+  renderAt('/admin/inbox/feedback/4');
+  await screen.findByText('Logging is quick.');
+  const markRoute = routes['patch /feedback/4/status'];
+
+  routes['patch /feedback/4/status'] = () => [500, { error: 'Server error' }];
+  await userEvent.click(screen.getByRole('button', { name: 'Mark as unread' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Server error');
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mark as unread' }));
+  expect(window.location.pathname).toBe('/admin/inbox/feedback/4');
+
+  routes['patch /feedback/4/status'] = markRoute;
+  await userEvent.click(screen.getByRole('button', { name: 'Mark as unread' }));
+  await expectPath('/admin/inbox');
+  expect(sent).toEqual([{ status: 'unread' }]);
+});
+
+async function turnRockIntoTradition() {
+  await openRock();
+  serveTraditions([adminPickaxe]);
+  await userEvent.click(screen.getByRole('link', { name: 'Turn into a tradition' }));
+  await screen.findByRole('heading', { name: 'New tradition' });
+  await screen.findByLabelText('Name');
+}
+
+test('turning a suggestion into a tradition fills in the form, sends suggestion_id and returns to the inbox', async () => {
+  await turnRockIntoTradition();
+
+  expect(screen.getByLabelText('Name').value).toBe('Paint the rock');
+  expect(screen.getByLabelText('Description').value).toBe('Paint the rock by the library.');
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/admin/inbox/suggestions/3');
+  await userEvent.upload(screen.getByLabelText('Choose banner'), dip);
+  await userEvent.click(screen.getByLabelText('Events'));
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await expectPath('/admin/inbox');
+  expect(sent[1]).toEqual({
+    title: 'Paint the rock',
+    description: 'Paint the rock by the library.',
+    tags: ['event'],
+    seasonal: false,
+    image: '/uploads/traditions/new.webp',
+    suggestion_id: 3,
+  });
+  expect(await screen.findByRole('heading', { name: 'Inbox' })).toBeTruthy();
+});
+
+test('a suggestion handled meanwhile answers 404: Already handled. shows and the form stays', async () => {
+  await turnRockIntoTradition();
+  routes['post /traditions'] = () => [404, { error: 'Not found' }];
+
+  await userEvent.type(screen.getByLabelText('Name'), ' at night');
+  await userEvent.upload(screen.getByLabelText('Choose banner'), dip);
+  await userEvent.click(screen.getByLabelText('Events'));
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Already handled.');
+  expect(window.location.pathname).toBe('/admin/traditions/new');
+  expect(screen.getByLabelText('Name').value).toBe('Paint the rock at night');
+  expect(screen.getByLabelText('Events').checked).toBe(true);
+  expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(false);
+});
+
+test('a feedback row holds only the start of a long message, on one line', async () => {
+  serveInbox([], [{ ...mapFeedback, message: `${'word '.repeat(30)}\n\nend` }]);
+  renderAt('/admin/inbox');
+
+  const row = await screen.findByRole('link', { name: /^word word/ });
+  expect(row.querySelector('.inbox-text-main').textContent).toBe(`${'word '.repeat(12).trimEnd()}…`);
+});
+
+test('Mark as unread waits until the read-on-open request has answered', async () => {
+  let answer;
+  serveInbox();
+  const markRoute = routes['patch /feedback/5/status'];
+  routes['patch /feedback/5/status'] = (config) => new Promise((resolve) => {
+    answer = () => resolve(markRoute(config));
+  });
+  renderAt('/admin/inbox/feedback/5');
+
+  const row = await screen.findByRole('button', { name: 'Mark as unread' });
+  expect(row.disabled).toBe(true);
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
+  await act(async () => answer());
+  await waitFor(() => expect(row.disabled).toBe(false));
+
+  routes['patch /feedback/5/status'] = markRoute;
+  await userEvent.click(row);
+  await expectPath('/admin/inbox');
+  expect(sent).toEqual([{ status: 'read' }, { status: 'unread' }]);
 });

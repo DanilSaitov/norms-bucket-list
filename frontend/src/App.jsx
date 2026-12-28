@@ -15,8 +15,7 @@ import EditDetails, { ChangePassword } from './pages/Account';
 import SuggestTradition, { Feedback } from './pages/HelpUs';
 import AdminTraditions from './pages/AdminTraditions';
 import EditTradition from './pages/EditTradition';
-import AdminFeedback from './pages/AdminFeedback';
-import AdminSuggestions from './pages/AdminSuggestions';
+import Inbox, { InboxFeedback, InboxSuggestion } from './pages/Inbox';
 
 // Without a role, any signed-in user may pass. Every signed-in page re-reads the session, as another
 // tab may have signed out or in as someone else; a different account remounts the page.
@@ -64,8 +63,9 @@ function App() {
             <Route path="/admin" element={<AdminTraditions />} />
             <Route path="/admin/traditions/new" element={<EditTradition />} />
             <Route path="/admin/traditions/:traditionId" element={<EditTradition />} />
-            <Route path="/admin/suggestions" element={<AdminSuggestions />} />
-            <Route path="/admin/feedback" element={<AdminFeedback />} />
+            <Route path="/admin/inbox" element={<Inbox />} />
+            <Route path="/admin/inbox/suggestions/:suggestionId" element={<InboxSuggestion />} />
+            <Route path="/admin/inbox/feedback/:feedbackId" element={<InboxFeedback />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

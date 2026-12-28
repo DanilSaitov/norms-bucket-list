@@ -86,12 +86,23 @@ async function listAllTraditions(req, res) {
   res.json(traditions);
 }
 
+// With a suggestion_id, the suggestion is approved in the same transaction. If it is gone or no longer
+// pending, the update finds nothing (P2025, a 404) and the tradition is rolled back.
 async function createTradition(req, res) {
-  const { tags, ...fields } = req.body;
+  const { tags, suggestion_id, ...fields } = req.body;
 
-  const created = await prisma.tradition.create({
-    data: { ...fields, tags: { create: tags.map((tag) => ({ tag })) } },
-    include: withTags,
+  const created = await prisma.$transaction(async (tx) => {
+    const tradition = await tx.tradition.create({
+      data: { ...fields, tags: { create: tags.map((tag) => ({ tag })) } },
+      include: withTags,
+    });
+    if (suggestion_id) {
+      await tx.suggestion.update({
+        where: { suggestion_id, status: 'pending' },
+        data: { status: 'approved', reviewed_at: new Date(), reviewed_by: req.userId },
+      });
+    }
+    return tradition;
   });
 
   return res.status(201).json(created);
