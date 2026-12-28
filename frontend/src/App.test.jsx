@@ -253,6 +253,17 @@ test('Home says the traditions could not load when the request fails', async () 
   expect(screen.queryByText('No traditions available yet.')).toBeNull();
 });
 
+test('Home fails the same way when the entries cannot load, rather than show every tile not done', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain]];
+  routes['get /entries'] = () => [500, { error: 'Server error' }];
+  renderAt('/home');
+
+  await screen.findByText("Couldn't load the traditions.");
+  expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+  expect(screen.queryByText(/to go/)).toBeNull();
+});
+
 // The text of each card on Home, in order.
 function cards() {
   return screen.queryAllByRole('listitem').map((item) => item.textContent);
@@ -558,6 +569,53 @@ test('when another tab logged it first, the confirm step says so and closing sho
   await expectLoggedOnHome();
 });
 
+test('a first read of the entries answering after a log does not undo it', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  serveEntries([pickaxeEntry]);
+  const serve = routes['get /entries'];
+  let answerFirstRead;
+  routes['get /entries'] = () => {
+    routes['get /entries'] = serve;
+    return new Promise((resolve) => {
+      answerFirstRead = () => resolve([200, { entries: [pickaxeEntry] }]);
+    });
+  };
+  renderAt('/home');
+
+  await userEvent.click(await screen.findByRole('button', { name: /Fountain Dip/ }));
+  await userEvent.upload(screen.getByLabelText('Add photo for Fountain Dip'), dip);
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Log Fountain Dip' })).getByRole('button', { name: 'Log it' }));
+  const moment = await screen.findByRole('dialog', { name: /^Logged/ });
+  await userEvent.click(within(moment).getByRole('button', { name: 'Done' }));
+  await act(async () => answerFirstRead());
+
+  await expectLoggedOnHome();
+});
+
+test('when the read asked again after a log fails, Home fails to load rather than count the log alone', async () => {
+  signedIn = student;
+  routes['get /traditions'] = () => [200, [pickaxe, fountain, lightRail]];
+  serveEntries([pickaxeEntry]);
+  let answerFirstRead;
+  routes['get /entries'] = () => {
+    routes['get /entries'] = () => [500, { error: 'Server error' }];
+    return new Promise((resolve) => {
+      answerFirstRead = () => resolve([200, { entries: [pickaxeEntry] }]);
+    });
+  };
+  renderAt('/home');
+
+  await userEvent.click(await screen.findByRole('button', { name: /Fountain Dip/ }));
+  await userEvent.upload(screen.getByLabelText('Add photo for Fountain Dip'), dip);
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Log Fountain Dip' })).getByRole('button', { name: 'Log it' }));
+  await userEvent.click(within(await screen.findByRole('dialog', { name: /^Logged/ })).getByRole('button', { name: 'Done' }));
+  await act(async () => answerFirstRead());
+
+  await screen.findByText("Couldn't load the traditions.");
+  expect(screen.queryByText(/of 3 done/)).toBeNull();
+});
+
 async function openDone(entry) {
   signedIn = student;
   routes['get /traditions'] = () => [200, [pickaxe, fountain]];
@@ -695,6 +753,27 @@ test('logging in lands on /home', async () => {
   await expectPath('/home');
 });
 
+test('signing up with a capitalised UNCC email is sent, as the server takes it', async () => {
+  routes['post /auth/signup'] = (config) => {
+    sent.push(JSON.parse(config.data));
+    signedIn = student;
+    return [201, { user: student }];
+  };
+  renderAt('/signup');
+
+  await userEvent.type(screen.getByLabelText('First name'), 'Sam');
+  await userEvent.type(screen.getByLabelText('Last name'), 'Lee');
+  await userEvent.type(screen.getByLabelText('Username'), 'sam');
+  await userEvent.type(screen.getByLabelText('UNCC email'), 'Sam@Charlotte.edu');
+  await userEvent.type(screen.getByLabelText('Graduation year'), '2027');
+  await userEvent.type(screen.getByLabelText('Password'), 'password123');
+  await userEvent.type(screen.getByLabelText('Confirm password'), 'password123');
+  await userEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+
+  await expectPath('/home');
+  expect(sent[0].email).toBe('Sam@Charlotte.edu');
+});
+
 test('a data request answering 401 for an expired session ends on login', async () => {
   signedIn = student;
   routes['get /entries'] = () => {
@@ -829,6 +908,89 @@ test('a re-read from a failed login cannot undo the login that followed it', asy
 
   await act(async () => answerFirstRead());
   expect(window.location.pathname).toBe('/home');
+});
+
+const sessionFailures = [
+  ['a server error', () => [500, { error: 'Server error' }]],
+  ['no network', (config) => {
+    throw Object.assign(new Error('Network Error'), { config });
+  }],
+];
+
+test.each(sessionFailures)('a session re-read failing with %s keeps the student on their screen', async (_name, fail) => {
+  signedIn = student;
+  renderAt('/home');
+  const profileLink = await screen.findByRole('link', { name: 'Profile' });
+
+  let answer;
+  routes['get /auth/me'] = (config) => new Promise((resolve) => {
+    answer = resolve;
+  }).then(() => fail(config));
+  await userEvent.click(profileLink);
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
+  await act(async () => answer());
+
+  expect(window.location.pathname).toBe('/profile');
+  expect(screen.getByRole('heading', { name: 'Sam Lee' })).toBeTruthy();
+});
+
+test.each(sessionFailures)('a first session read failing with %s says so, and Try again reads it again', async (_name, fail) => {
+  signedIn = student;
+  routes['get /auth/me'] = fail;
+  renderAt('/home');
+
+  await screen.findByText("Couldn't reach the server.");
+  expect(window.location.pathname).toBe('/home');
+
+  routes['get /auth/me'] = defaultRoutes['get /auth/me'];
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await screen.findByRole('heading', { name: 'Traditions' });
+});
+
+test('a login whose session read fails without a 401 goes on and offers to try again', async () => {
+  routes['post /auth/login'] = () => {
+    signedIn = student;
+    return [200, { user: student }];
+  };
+  routes['get /auth/me'] = () => [500, { error: 'Server error' }];
+  renderAt('/login');
+
+  await userEvent.type(screen.getByLabelText('UNCC email'), student.email);
+  await userEvent.type(screen.getByLabelText('Password'), 'password123');
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+  await expectPath('/home');
+  await screen.findByText("Couldn't reach the server.");
+  routes['get /auth/me'] = defaultRoutes['get /auth/me'];
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await screen.findByRole('heading', { name: 'Traditions' });
+});
+
+test('logging in as another account forgets the one known before, even when the read after it fails', async () => {
+  signedIn = student;
+  renderAt('/profile');
+  await screen.findByRole('heading', { name: 'Sam Lee' });
+  act(() => {
+    window.history.pushState({}, '', '/login');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  const alex = { ...student, user_id: 3, username: 'alex', first_name: 'Alex' };
+  routes['post /auth/login'] = () => {
+    signedIn = alex;
+    return [200, { user: alex }];
+  };
+  routes['get /auth/me'] = () => [500, { error: 'Server error' }];
+  await userEvent.type(await screen.findByLabelText('UNCC email'), 'alex@charlotte.edu');
+  await userEvent.type(screen.getByLabelText('Password'), 'password123');
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+  await expectPath('/home');
+  await screen.findByText("Couldn't reach the server.");
+  routes['get /auth/me'] = defaultRoutes['get /auth/me'];
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'Profile' }));
+  await screen.findByRole('heading', { name: 'Alex Lee' });
 });
 
 test('a profile save answering 401 for an expired session ends on login', async () => {
@@ -1234,6 +1396,27 @@ test('leaving by the browser\'s back button mid-save stays where the user went',
   expect(window.location.pathname).toBe('/home');
 });
 
+test('a save answering after another account signed in does not put the first account back', async () => {
+  let answer;
+  routes['patch /auth/me'] = () => new Promise((resolve) => {
+    answer = () => resolve([200, { user: { ...student, first_name: 'Samantha' } }]);
+  });
+  signedIn = student;
+  window.history.pushState({}, '', '/profile');
+  renderAt('/profile/details');
+  await userEvent.type(await screen.findByLabelText('First name'), 'antha');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
+
+  signedIn = { ...student, user_id: 3, username: 'alex', first_name: 'Alex' };
+  await act(async () => window.history.back());
+  await screen.findByRole('heading', { name: 'Alex Lee' });
+  await act(async () => answer());
+
+  expect(screen.getByRole('heading', { name: 'Alex Lee' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Samantha Lee' })).toBeNull();
+});
+
 test('a new avatar is sent at once and shows, and Remove takes it away', async () => {
   routes['put /auth/me/avatar'] = (config) => {
     sent.push(config.data);
@@ -1287,6 +1470,11 @@ test.each(helpScreens)('%s opens from the profile with Back to it', async (title
 
   expect(window.location.pathname).toBe(path);
   expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/profile');
+});
+
+test("a suggestion's Name takes at most 120 characters, as a tradition's does", async () => {
+  await openHelp('Suggest a tradition');
+  expect(screen.getByLabelText('Name').maxLength).toBe(120);
 });
 
 test.each(helpScreens)('%s sends the trimmed fields, empties the form and says Sent.', async (title, _path, route, fields) => {

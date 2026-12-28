@@ -20,13 +20,21 @@ import Inbox, { InboxFeedback, InboxSuggestion } from './pages/Inbox';
 // Without a role, any signed-in user may pass. Every signed-in page re-reads the session, as another
 // tab may have signed out or in as someone else; a different account remounts the page.
 function Guard({ role }) {
-  const { user, refresh } = useSession();
+  const { user, failed, refresh } = useSession();
   const { pathname } = useLocation();
 
   useEffect(() => {
     refresh();
   }, [pathname, refresh]);
 
+  if (failed) {
+    return (
+      <div className="loading">
+        <p>Couldn&apos;t reach the server.</p>
+        <button type="button" className="button button-quiet" onClick={refresh}>Try again</button>
+      </div>
+    );
+  }
   if (user === undefined) return <div className="loading">Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (role && user.role !== role) return <Navigate to={user.role === 'admin' ? '/admin' : '/home'} replace />;

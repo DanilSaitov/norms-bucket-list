@@ -141,11 +141,43 @@ test('the 11th wrong password for one email is refused, other emails are not', a
   expect(other.status).toBe(401);
 });
 
+test('the 11th wrong current password for one user is refused, and then a right one too; changes, 409s and other users do not count', async () => {
+  const guesser = await signedUpAgent('guesser');
+  const guess = (agent) => agent.patch('/api/auth/password').send({ current_password: 'wrongpass', new_password: 'newpass123' });
+  const changes = await Promise.all(['raced111', 'raced222'].map((new_password) =>
+    guesser.patch('/api/auth/password').send({ current_password: validSignup.password, new_password })));
+  expect(changes.map((res) => res.status).sort()).toEqual([200, 409]);
+
+  for (let i = 0; i < 10; i++) {
+    expect((await guess(guesser)).status).toBe(401);
+  }
+
+  const blocked = await guess(guesser);
+  expect(blocked.status).toBe(429);
+  expect(blocked.body.error).toBe('Too many attempts. Try again later.');
+
+  const winner = ['raced111', 'raced222'][changes.findIndex((res) => res.status === 200)];
+  const correct = await guesser.patch('/api/auth/password').send({ current_password: winner, new_password: 'newpass123' });
+  expect(correct.status).toBe(429);
+  const login = (password) => request(app).post('/api/auth/login').send({ email: 'guesser@charlotte.edu', password });
+  expect((await login(winner)).status).toBe(200);
+
+  expect((await guess(await signedUpAgent('bystander'))).status).toBe(401);
+});
+
 describe('suggestions', () => {
   let agent;
 
   beforeAll(async () => {
     agent = await signedUpAgent('writer');
+  });
+
+  test('a title fits a tradition: 120 characters are taken, 121 are not', async () => {
+    const send = (title) => agent.post('/api/traditions/suggestions').send({ title, description: 'Test, ignore.' });
+    expect((await send('x'.repeat(120))).status).toBe(201);
+    const res = await send('x'.repeat(121));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Title must be 120 characters or less');
   });
 
   test('a 2,000-character description is rejected', async () => {

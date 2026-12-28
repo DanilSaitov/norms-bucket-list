@@ -5,7 +5,7 @@ const authController = require('../controllers/auth');
 const { authenticate } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const upload = require('../middleware/upload');
-const { loginLimiter, signupLimiter, uploadLimiter } = require('../middleware/rateLimits');
+const { loginLimiter, signupLimiter, passwordLimiter, uploadLimiter } = require('../middleware/rateLimits');
 
 const username = z.string({ error: 'Username is required' })
   .trim()
@@ -69,6 +69,6 @@ router.get('/me', authenticate, authController.getCurrentUser);
 router.patch('/me', authenticate, validate(profileSchema), authController.updateProfile);
 router.put('/me/avatar', authenticate, uploadLimiter, upload('photo'), authController.setAvatar);
 router.delete('/me/avatar', authenticate, authController.removeAvatar);
-router.patch('/password', authenticate, validate(passwordSchema), authController.changePassword);
+router.patch('/password', authenticate, validate(passwordSchema), passwordLimiter, authController.changePassword);
 
 module.exports = router;

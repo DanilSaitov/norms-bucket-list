@@ -203,14 +203,24 @@ async function changePassword(req, res) {
     return res.status(401).json({ error: 'Current password is incorrect' });
   }
 
+  // Writes only if the hash is still the one checked: of two racing changes, the loser gets P2025 and
+  // no cookie, since the winner has ended this session.
   const hashed = await bcrypt.hash(new_password, 10);
-  const { session_version } = await prisma.user.update({
-    where: { user_id: req.userId },
-    data: { password: hashed, session_version: { increment: 1 } },
-    select: { session_version: true },
-  });
+  let user;
+  try {
+    user = await prisma.user.update({
+      where: { user_id: req.userId, password: record.password },
+      data: { password: hashed, session_version: { increment: 1 } },
+      select: { session_version: true },
+    });
+  } catch (err) {
+    if (err.code === 'P2025') {
+      return res.status(409).json({ error: 'Try again.' });
+    }
+    throw err;
+  }
 
-  res.cookie('auth_token', signToken(req.userId, session_version), getAuthCookieOptions());
+  res.cookie('auth_token', signToken(req.userId, user.session_version), getAuthCookieOptions());
   res.json({ message: 'Password updated successfully' });
 }
 

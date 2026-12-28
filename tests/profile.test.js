@@ -98,6 +98,21 @@ describe('a password change ends the account\'s other sessions', () => {
     expect(res.status).toBe(401);
   });
 
+  test('of two changes at once, one wins and the other gets 409 and no cookie', async () => {
+    const next = ['raced111', 'raced222'];
+    const responses = await Promise.all(next.map((new_password) =>
+      self.patch('/api/auth/password').send({ current_password: password, new_password })));
+
+    expect(responses.map((res) => res.status).sort()).toEqual([200, 409]);
+    const loser = responses.find((res) => res.status === 409);
+    expect(loser.body).toEqual({ error: 'Try again.' });
+    expect(loser.headers['set-cookie']).toBeUndefined();
+
+    password = next[responses.findIndex((res) => res.status === 200)];
+    expect((await self.get('/api/auth/me')).status).toBe(200);
+    await logIn();
+  });
+
   test('a login with the old password racing the change does not survive it', async () => {
     const oldPassword = password;
     const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

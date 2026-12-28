@@ -163,12 +163,21 @@ describe('GET /api/photos/:name', () => {
     name = res.body.entry.photo;
   });
 
-  test('serves the owner a private, cacheable WebP', async () => {
+  test('serves the owner a private WebP that the browser must revalidate', async () => {
     const res = await other.get(`/api/photos/${name}`);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('image/webp');
-    expect(res.headers['cache-control']).toBe('private, max-age=31536000, immutable');
+    expect(res.headers['cache-control']).toBe('private, no-cache');
     expect(res.headers['cross-origin-resource-policy']).toBe('same-site');
+  });
+
+  test('a revalidation is 304 for the owner only: 404 for another student, 401 signed out', async () => {
+    const { etag } = (await other.get(`/api/photos/${name}`)).headers;
+    const ask = (agent) => agent.get(`/api/photos/${name}`).set('If-None-Match', etag);
+
+    expect((await ask(other)).status).toBe(304);
+    expect((await ask(student)).status).toBe(404);
+    expect((await ask(request(app))).status).toBe(401);
   });
 
   test('?size=thumb returns a smaller file', async () => {

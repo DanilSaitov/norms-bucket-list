@@ -24,8 +24,9 @@ async function getPhoto(req, res, next) {
 
   res.sendFile(photoPath(name, req.query.size), {
     headers: {
-      // A replaced photo gets a new name, so a cached copy never goes stale.
-      'Cache-Control': 'private, max-age=31536000, immutable',
+      // The browser keeps the file but asks before every use, so the check above answers each time:
+      // 304 for the owner, 401 signed out, 404 for anyone else.
+      'Cache-Control': 'private, no-cache',
       // The interface runs on another localhost port, which is the same site.
       'Cross-Origin-Resource-Policy': 'same-site',
     },

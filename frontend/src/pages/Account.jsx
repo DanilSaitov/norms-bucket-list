@@ -26,7 +26,7 @@ function EditDetails() {
   const photoInput = useRef(null);
   const mounted = useMounted();
 
-  // True when it saved and the screen is still here to show it. The session takes a saved user either way.
+  // True when it saved and the screen is still here to show it. The session is given a saved user either way.
   const send = async (part, request) => {
     setSaving(part);
     setError(null);

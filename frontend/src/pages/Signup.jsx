@@ -19,7 +19,7 @@ function Signup() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { refresh } = useSession();
+  const { signedIn } = useSession();
   const currentYear = new Date().getFullYear();
 
   const handleChange = (e) => {
@@ -40,7 +40,7 @@ function Signup() {
       return;
     }
 
-    if (!formData.email.endsWith('@charlotte.edu')) {
+    if (!formData.email.toLowerCase().endsWith('@charlotte.edu')) {
       setError('Only UNCC emails (@charlotte.edu) are allowed');
       return;
     }
@@ -56,7 +56,7 @@ function Signup() {
     try {
       const { confirmPassword: _confirmPassword, ...signupData } = formData;
       await api.post('/auth/signup', signupData);
-      await refresh();
+      await signedIn();
       navigate('/home');
     } catch (err) {
       setError(err.response?.data?.error || 'Signup failed. Please try again.');

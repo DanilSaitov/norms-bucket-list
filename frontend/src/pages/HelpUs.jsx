@@ -59,7 +59,7 @@ function SuggestTradition() {
         <p className="help-lead">Want to see a tradition be added? Tell us more below!</p>
         <label className="field">
           Name
-          <input maxLength={255} {...field('title')} />
+          <input maxLength={120} {...field('title')} />
         </label>
         <label className="field">
           What is it?

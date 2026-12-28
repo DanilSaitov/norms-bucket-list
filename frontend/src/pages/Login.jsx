@@ -10,7 +10,7 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { refresh } = useSession();
+  const { signedIn } = useSession();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -25,7 +25,7 @@ function Login() {
       await api.post('/auth/login', formData);
 
       // The login response has no avatar, so the session reads the full user.
-      const user = await refresh();
+      const user = await signedIn();
       navigate(user?.role === 'admin' ? '/admin' : '/home');
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please try again.');

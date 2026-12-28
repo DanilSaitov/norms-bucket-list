@@ -10,7 +10,8 @@ const suggestionSchema = z.object({
   title: z.string({ error: 'Title is required' })
     .trim()
     .min(1, 'Title is required')
-    .max(255, 'Title must be 255 characters or less'),
+    // A tradition's title, which this becomes, is at most 120.
+    .max(120, 'Title must be 120 characters or less'),
   description: z.string({ error: 'Description is required' })
     .trim()
     .min(1, 'Description is required')

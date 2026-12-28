@@ -22,6 +22,17 @@ const signupLimiter = rateLimit({
   message,
 });
 
+// Limits guessing the current password from a live session: only a wrong one counts. Per IP + user,
+// like login, so one person can only use up the attempts from their own address.
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: FAILED_LOGINS_PER_15_MIN,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 401,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.userId}`,
+  message,
+});
+
 const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: UPLOADS_PER_HOUR_PER_USER,
@@ -29,4 +40,4 @@ const uploadLimiter = rateLimit({
   message,
 });
 
-module.exports = { loginLimiter, signupLimiter, uploadLimiter };
+module.exports = { loginLimiter, signupLimiter, passwordLimiter, uploadLimiter };

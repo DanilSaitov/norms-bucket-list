@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { photoUrl } from '../api';
 import DashboardShell from '../components/DashboardShell';
 import Dialog from '../components/Dialog';
@@ -44,10 +44,25 @@ function Home() {
       });
   }, []);
 
-  const loadEntries = useCallback(() => {
+  // Counts the logs, changes and removals made here. A list asked for before one of them is older than
+  // the one shown, so it is not used and the list is asked for again.
+  const changes = useRef(0);
+  const changeEntries = (update) => {
+    changes.current += 1;
+    setEntries(update);
+  };
+
+  const loadEntries = useCallback(function load() {
+    const asked = changes.current;
     api.get('/entries')
-      .then((response) => setEntries(response.data.entries))
-      .catch((err) => console.error('Error fetching entries:', err));
+      .then((response) => {
+        if (asked === changes.current) setEntries(response.data.entries);
+        else load();
+      })
+      .catch((err) => {
+        console.error('Error fetching entries:', err);
+        setLoadFailed(true);
+      });
   }, []);
 
   useEffect(() => {
@@ -69,23 +84,25 @@ function Home() {
   const logged = (entry) => {
     setPicked(null);
     setPhoto(null);
-    if (entry) setEntries((prev) => [entry, ...(prev ?? [])]);
+    if (entry) changeEntries((prev) => [entry, ...(prev ?? [])]);
     else loadEntries();
   };
 
-  const replaceEntry = (entry) => setEntries((prev) => prev.map((e) => (e.entry_id === entry.entry_id ? entry : e)));
-  const removeEntry = (entry) => setEntries((prev) => prev.filter((e) => e.entry_id !== entry.entry_id));
+  const replaceEntry = (entry) => changeEntries((prev) => prev.map((e) => (e.entry_id === entry.entry_id ? entry : e)));
+  const removeEntry = (entry) => changeEntries((prev) => prev.filter((e) => e.entry_id !== entry.entry_id));
 
+  // Either list failing fails the page: without the entries every tile would say not done.
+  const listed = loadFailed ? null : traditions;
   const term = searchTerm.trim();
   const inView = (tradition) => view === 'all' || (view === 'done') === Boolean(entryFor(tradition));
-  const shown = traditions?.filter((tradition) => inView(tradition) && matches(tradition, term, searchTags));
-  const listedTags = Object.keys(TAG_LABELS).filter((tag) => traditions?.some((t) => tagNames(t).includes(tag)));
-  const active = traditions?.find((t) => t.tradition_id === picked);
+  const shown = listed?.filter((tradition) => inView(tradition) && matches(tradition, term, searchTags));
+  const listedTags = Object.keys(TAG_LABELS).filter((tag) => listed?.some((t) => tagNames(t).includes(tag)));
+  const active = listed?.find((t) => t.tradition_id === picked);
 
   // The list holds active traditions only, so an entry for a retired one is not counted.
-  const counted = traditions?.length > 0 && entries;
-  const total = traditions?.length;
-  const done = counted && traditions.filter(entryFor).length;
+  const counted = listed?.length > 0 && entries;
+  const total = listed?.length;
+  const done = counted && listed.filter(entryFor).length;
   const views = [
     ['all', 'All', total],
     ['todo', 'To do', total - done],
@@ -140,8 +157,8 @@ function Home() {
       </div>
 
       {loadFailed && <p className="home-empty">Couldn&apos;t load the traditions.</p>}
-      {traditions?.length === 0 && <p className="home-empty">No traditions available yet.</p>}
-      {traditions?.length > 0 && shown.length === 0 && (
+      {listed?.length === 0 && <p className="home-empty">No traditions available yet.</p>}
+      {listed?.length > 0 && shown.length === 0 && (
         <div className="home-empty">
           <p>{empty}</p>
           {(term || searchTags.length > 0) && (
