@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test*)",
+      "Bash(npx jest*)",
+      "Bash(npm start)",
+      "Bash(npm run dev)",
+      "Bash(npm --prefix frontend run *)",
+      "Bash(npx eslint*)",
+      "Bash(npx prisma generate)",
+      "Bash(npx prisma migrate status)",
+      "Bash(npx prisma db seed)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "PowerShell(npm test*)",
+      "PowerShell(npx jest*)",
+      "PowerShell(npx eslint*)",
+      "PowerShell(npm --prefix frontend run *)",
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/check-edit.js",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}

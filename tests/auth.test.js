@@ -1,0 +1,100 @@
+const bcrypt = require('bcrypt');
+const request = require('supertest');
+const app = require('../src/app');
+const prisma = require('../src/config/database');
+const { resetDb } = require('./helpers');
+
+const newUser = {
+  username: 'norm',
+  first_name: 'Norm',
+  last_name: 'Niner',
+  email: 'norm@charlotte.edu',
+  password: 'password123',
+  graduation_year: 2028,
+};
+
+function authCookie(res) {
+  return (res.headers['set-cookie'] || []).find((c) => c.startsWith('auth_token='));
+}
+
+beforeAll(resetDb);
+afterAll(() => prisma.$disconnect());
+
+describe('POST /api/auth/signup', () => {
+  test('creates the user, sets the cookie and stores a hashed password', async () => {
+    const res = await request(app).post('/api/auth/signup').send(newUser);
+
+    expect(res.status).toBe(201);
+    expect(authCookie(res)).toMatch(/^auth_token=[^;]+;/);
+    expect(res.body.user).toMatchObject({ username: 'norm', email: 'norm@charlotte.edu', role: 'student' });
+    expect(res.body.user).not.toHaveProperty('password');
+
+    const stored = await prisma.user.findUnique({ where: { email: newUser.email } });
+    expect(stored.password).not.toBe(newUser.password);
+    expect(await bcrypt.compare(newUser.password, stored.password)).toBe(true);
+  });
+
+  test('rejects a missing field', async () => {
+    const { first_name, ...incomplete } = newUser;
+    const res = await request(app).post('/api/auth/signup').send({ ...incomplete, username: 'other', email: 'other@charlotte.edu' });
+    expect(res.status).toBe(400);
+  });
+
+  test('rejects a non-charlotte.edu email', async () => {
+    const res = await request(app).post('/api/auth/signup').send({ ...newUser, username: 'other', email: 'other@gmail.com' });
+    expect(res.status).toBe(400);
+  });
+
+  test('rejects a taken username', async () => {
+    const res = await request(app).post('/api/auth/signup').send({ ...newUser, email: 'other@charlotte.edu' });
+    expect(res.status).toBe(409);
+  });
+
+  test('rejects a taken email', async () => {
+    const res = await request(app).post('/api/auth/signup').send({ ...newUser, username: 'other' });
+    expect(res.status).toBe(409);
+  });
+});
+
+describe('POST /api/auth/login', () => {
+  test('accepts the right password and sets the cookie', async () => {
+    const res = await request(app).post('/api/auth/login').send({ email: newUser.email, password: newUser.password });
+    expect(res.status).toBe(200);
+    expect(authCookie(res)).toMatch(/^auth_token=[^;]+;/);
+  });
+
+  test('gives the same 401 for a wrong password and an unknown email', async () => {
+    const wrongPassword = await request(app).post('/api/auth/login').send({ email: newUser.email, password: 'nope12345' });
+    const unknownEmail = await request(app).post('/api/auth/login').send({ email: 'nobody@charlotte.edu', password: newUser.password });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownEmail.status).toBe(401);
+    expect(wrongPassword.body.error).toBe(unknownEmail.body.error);
+  });
+});
+
+describe('session', () => {
+  test('GET /api/auth/me returns the user when logged in and 401 when not', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/login').send({ email: newUser.email, password: newUser.password }).expect(200);
+
+    const me = await agent.get('/api/auth/me');
+    expect(me.status).toBe(200);
+    expect(me.body.user.email).toBe(newUser.email);
+
+    const anonymous = await request(app).get('/api/auth/me');
+    expect(anonymous.status).toBe(401);
+  });
+
+  test('logout clears the cookie', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/login').send({ email: newUser.email, password: newUser.password }).expect(200);
+
+    const res = await agent.post('/api/auth/logout');
+    expect(res.status).toBe(200);
+    expect(authCookie(res)).toMatch(/^auth_token=;.*Expires=Thu, 01 Jan 1970/);
+
+    const me = await agent.get('/api/auth/me');
+    expect(me.status).toBe(401);
+  });
+});

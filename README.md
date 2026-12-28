@@ -6,7 +6,9 @@ UNC Charlotte campus traditions tracker for students.
 
 - `/src` - Node.js/Express backend
 - `/frontend` - React web app (Vite)
-- `/tests` - Jest unit tests
+- `/tests` - Jest integration tests
+- `/uploads/traditions` - tradition banners, served publicly at `/uploads/traditions/...`
+- `/uploads/photos` - students' entry photos and avatars (gitignored), served only to their owner through `GET /api/photos/:name`
 - `/.github` - Project documentation
 
 ## Tech Stack
@@ -15,6 +17,7 @@ UNC Charlotte campus traditions tracker for students.
 - Node.js + Express.js
 - PostgreSQL database
 - Prisma ORM
+- sharp, which re-encodes every uploaded image as WebP without its metadata
 - Jest for testing
 - dotenv for environment variables
 
@@ -43,33 +46,31 @@ UNC Charlotte campus traditions tracker for students.
      ```
      DATABASE_URL=postgresql://postgres:yourpassword@localhost:5432/norms_bucketlist
      ```
+   - Set `JWT_SECRET` to a random string of at least 32 characters. It is required: the server will not start without it.
 
 3. **Set up PostgreSQL database:**
    - Open pgAdmin and start your PostgreSQL server
    - Create a database named `norms_bucketlist` (or match your DATABASE_URL)
    - Verify the server is running on port 5432 
 
-4. **Run database migrations:**
+4. **Create the tables and seed them:**
    ```bash
-   npm run db:migrate
+   npx prisma migrate deploy
+   npx prisma db seed
    ```
-   This creates all database tables (users, etc.) based on the Prisma schema
+   The first applies the migrations; the second adds the admin account (`admin@charlotte.edu` / `admin123`, local only) and the 18 traditions.
 
 5. **Run tests:**
    ```bash
    npm test
    ```
+   Tests use their own database, named after the one in `DATABASE_URL` with `_test` appended (e.g. `norms_bucketlist_test`). It is created and migrated automatically and emptied before each test file; your development data is never touched.
 
 6. **Start backend server:**
    ```bash
    npm start
    ```
    Server runs on `http://localhost:3000`
-
-7. **Test endpoints:**
-   - Home: `http://localhost:3000/`
-   - Hello page: `http://localhost:3000/hello`
-   - Database demo: `http://localhost:3000/db` (requires PostgreSQL running)
 
 ### Frontend Setup
    
@@ -91,11 +92,11 @@ UNC Charlotte campus traditions tracker for students.
    ```
    Frontend runs on `http://localhost:5173`
 
-### Running Console App
-
-```bash
-npm run console
-```
+4. **Try it on a phone (optional):** with the phone on the same network, run
+   ```bash
+   npm run dev -- --host
+   ```
+   and open `http://<your computer's address>:5173` on the phone. Vite prints the address.
 
 ## Development
 

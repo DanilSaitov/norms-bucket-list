@@ -1,0 +1,114 @@
+.inbox,
+.inbox-item {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.inbox-header {
+  padding-bottom: var(--space-4);
+}
+
+.inbox-count {
+  margin: var(--space-1) 0 0;
+  color: var(--color-on-green-soft);
+  font-size: var(--text-sm);
+}
+
+.inbox-views {
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.inbox-empty {
+  color: var(--color-ink-soft);
+}
+
+.inbox-row {
+  min-height: 64px;
+  padding: var(--space-2) 0;
+}
+
+.inbox-row > svg {
+  color: var(--color-ink-soft);
+}
+
+.inbox-text {
+  display: grid;
+  min-width: 0;
+}
+
+.inbox-text-main,
+.inbox-sender {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-text-main {
+  color: var(--color-ink-soft);
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+/* A long name gives way; the date stays whole. */
+.inbox-line {
+  display: flex;
+  min-width: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.inbox-when {
+  flex: none;
+  white-space: pre;
+}
+
+.inbox-row .row-end {
+  font-size: var(--text-sm);
+}
+
+.inbox-new > svg {
+  color: var(--color-green);
+}
+
+.inbox-new .inbox-text-main {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.inbox-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-green);
+}
+
+.inbox-item-title {
+  margin: 14px 0 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.inbox-from {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+}
+
+.inbox-body {
+  margin: var(--space-4) 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inbox-item .form-error {
+  margin-bottom: var(--space-4);
+}
+
+.inbox-outcome {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

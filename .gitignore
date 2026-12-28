@@ -6,3 +6,6 @@ frontend/dist/
 .vscode/
 dist/
 src/generated/prisma
+backups/
+uploads/photos/
+uploads/submissions/

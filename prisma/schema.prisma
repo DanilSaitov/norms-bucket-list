@@ -1,103 +1,3 @@
-// User submission status enum
-enum SubmissionStatus {
-  pending
-  approved
-  denied
-}
-
-// Tradition suggestion status enum
-enum SuggestionStatus {
-  pending
-  approved
-  denied
-  draft
-}
-
-// Feedback status enum
-enum FeedbackStatus {
-  unread
-  read
-  responded
-}
-
-// Notification type enum
-enum NotificationType {
-  submission_approved
-  submission_denied
-  suggestion_approved
-  suggestion_denied
-  feedback_responded
-  system_announcement
-}
-
-model Tradition_Submissions {
-  submission_id     Int        @id @default(autoincrement())
-  user              User       @relation(fields: [user_id], references: [user_id])
-  user_id           Int
-  tradition         Traditions @relation(fields: [tradition_id], references: [tradition_id])
-  tradition_id      Int
-  image_submission  String     // Path or URL to uploaded image
-  text_submission   String     // User's text entry
-  approved          Boolean?   // Null if not graded yet, true/false if graded
-  status            SubmissionStatus @default(pending)
-  submitted_at      DateTime   @default(now())
-  admin_comment     String?
-
-  @@map("tradition_submissions")
-  @@index([user_id])
-  @@index([tradition_id])
-}
-
-model Tradition_Suggestions {
-  suggestion_id     Int              @id @default(autoincrement())
-  user              User             @relation(fields: [user_id], references: [user_id])
-  user_id           Int
-  title             String
-  description       String
-  status            SuggestionStatus @default(pending)
-  admin_comment     String?
-  submitted_at      DateTime         @default(now())
-  reviewed_at       DateTime?
-  reviewed_by       Int?             // Admin user_id who reviewed it
-
-  @@map("tradition_suggestions")
-  @@index([user_id])
-  @@index([status])
-}
-
-model Feedback {
-  feedback_id       Int             @id @default(autoincrement())
-  user              User            @relation(fields: [user_id], references: [user_id])
-  user_id           Int
-  subject           String
-  message           String
-  status            FeedbackStatus  @default(unread)
-  admin_response    String?
-  submitted_at      DateTime        @default(now())
-  responded_at      DateTime?
-
-  @@map("feedback")
-  @@index([user_id])
-  @@index([status])
-}
-
-model Notification {
-  notification_id   Int               @id @default(autoincrement())
-  user              User              @relation(fields: [user_id], references: [user_id])
-  user_id           Int
-  type              NotificationType
-  title             String
-  message           String
-  related_id        Int?              // ID of related record (submission, suggestion, feedback)
-  is_read           Boolean           @default(false)
-  created_at        DateTime          @default(now())
-
-  @@map("notifications")
-  @@index([user_id])
-  @@index([is_read])
-  @@index([created_at])
-}
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -107,80 +7,122 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Enum for user roles
 enum Role {
   student
-  staff
   admin
 }
 
-// Enum for traditions category
-enum Category {
-    sports
-    academic
-    social
+enum TagName {
+  sports
+  academic
+  social
+  club
+  engagement
+  landmark
+  food
+  event
+  oncampus
+  offcampus
+  datesensitive
+  misc
 }
 
-//For the tags table
-enum Tags_enum {
-    sports
-    academic
-    social
-    club
-    engagement
-    landmark
-    food
-    event
-    oncampus
-    offcampus
-    datesensitive
-    misc
+enum SuggestionStatus {
+  pending
+  approved
+  denied
 }
 
-model Tag {
-    tag_id              Int     @id @default(autoincrement())
-    tag             Tags_enum
-    tradition_id    Int
-    tradition       Traditions @relation(fields: [tradition_id], references: [tradition_id])
-
-  @@unique([tradition_id, tag])
-  @@index([tag])
-
-    @@map("tags")
+enum FeedbackStatus {
+  unread
+  read
 }
 
-// Users table
 model User {
-  user_id            Int      @id @default(autoincrement())
-  username           String   @unique @db.VarChar(15)
-  first_name         String   @db.VarChar(32)
-  last_name          String   @db.VarChar(32)
-  email              String   @unique @db.VarChar(255)
-  password           String   @db.VarChar(255) // Will be hashed/salted
-  role               Role     @default(student)
-  profile_image_url  String?  // Optional field, nullable
-  graduation_year    Int      @db.Integer
-  created_at         DateTime @default(now())
-  updated_at         DateTime @updatedAt
-  submissions        Tradition_Submissions[]
-  suggestions        Tradition_Suggestions[]
-  feedback           Feedback[]
-  notifications      Notification[]
+  user_id             Int          @id @default(autoincrement())
+  username            String       @unique @db.VarChar(15)
+  first_name          String       @db.VarChar(32)
+  last_name           String       @db.VarChar(32)
+  email               String       @unique @db.VarChar(255)
+  password            String       @db.VarChar(255)
+  role                Role         @default(student)
+  avatar              String?
+  graduation_year     Int
+  session_version     Int          @default(0)
+  created_at          DateTime     @default(now())
+  updated_at          DateTime     @updatedAt
+  entries             Entry[]
+  suggestions         Suggestion[]
+  feedback            Feedback[]
 
   @@map("users")
 }
 
-model Traditions {
-  tradition_id Int @id @default(autoincrement())
-  title String
-  description String
-  category Category
-  image String // URL or path to the tradition image
-  intermittent Boolean @default(false)
-  is_active Boolean
-  created_at DateTime @default(now())
-  tags Tag[]
-  submissions Tradition_Submissions[]
+model Tradition {
+  tradition_id Int      @id @default(autoincrement())
+  title        String
+  description  String
+  image        String
+  seasonal     Boolean  @default(false)
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now())
+  tags         Tag[]
+  entries      Entry[]
 
-    @@map("traditions")
+  @@map("traditions")
+}
+
+model Tag {
+  tag_id       Int       @id @default(autoincrement())
+  tag          TagName
+  tradition_id Int
+  tradition    Tradition @relation(fields: [tradition_id], references: [tradition_id])
+
+  @@unique([tradition_id, tag])
+  @@index([tag])
+  @@map("tags")
+}
+
+model Entry {
+  entry_id     Int       @id @default(autoincrement())
+  user_id      Int
+  user         User      @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  tradition_id Int
+  tradition    Tradition @relation(fields: [tradition_id], references: [tradition_id])
+  photo        String
+  note         String?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  @@unique([user_id, tradition_id])
+  @@map("entries")
+}
+
+model Suggestion {
+  suggestion_id Int              @id @default(autoincrement())
+  user_id       Int
+  user          User             @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  title         String
+  description   String
+  status        SuggestionStatus @default(pending)
+  submitted_at  DateTime         @default(now())
+  reviewed_at   DateTime?
+  reviewed_by   Int?
+
+  @@index([user_id])
+  @@index([status])
+  @@map("tradition_suggestions")
+}
+
+model Feedback {
+  feedback_id  Int            @id @default(autoincrement())
+  user_id      Int
+  user         User           @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  message      String
+  status       FeedbackStatus @default(unread)
+  submitted_at DateTime       @default(now())
+
+  @@index([user_id])
+  @@index([status])
+  @@map("feedback")
 }
