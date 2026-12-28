@@ -2,7 +2,7 @@
 
 const prisma = require('../config/database');
 const { TagName } = require('@prisma/client');
-const { savePhoto } = require('../photos');
+const { savePhoto, deleteBanner } = require('../photos');
 
 const VALID_TAGS = new Set(Object.values(TagName));
 const withTags = { tags: { select: { tag: true } } };
@@ -114,15 +114,21 @@ function getTraditionTags(req, res) {
 
 async function updateTradition(req, res) {
   const { tags, ...fields } = req.body;
+  const where = { tradition_id: req.params.traditionId };
+  const before = fields.image && await prisma.tradition.findUnique({ where, select: { image: true } });
 
   const updated = await prisma.tradition.update({
-    where: { tradition_id: req.params.traditionId },
+    where,
     data: {
       ...fields,
       ...(tags && { tags: { deleteMany: {}, create: tags.map((tag) => ({ tag })) } }),
     },
     include: withTags,
   });
+
+  if (before && before.image !== updated.image && await prisma.tradition.count({ where: { image: before.image } }) === 0) {
+    await deleteBanner(before.image);
+  }
 
   return res.json({ tradition: updated });
 }

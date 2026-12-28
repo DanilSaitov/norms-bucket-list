@@ -59,27 +59,6 @@
   font-size: var(--text-sm);
 }
 
-.tradition-ask {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.tradition-ask p {
-  flex-basis: 100%;
-  margin: 0;
-  font-weight: 600;
-}
-
-.tradition-ask .button {
-  flex: 1 1 auto;
-}
-
-.tradition-retire {
-  border-color: var(--color-danger);
-  background: var(--color-danger);
-}
-
 @media (min-width: 768px) {
   .tradition-tags {
     grid-template-columns: repeat(3, minmax(0, 1fr));

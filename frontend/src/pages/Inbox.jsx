@@ -92,7 +92,10 @@ function Inbox() {
                 {item.icon}
                 <span className="inbox-text">
                   <span className="inbox-text-main">{item.text}</span>
-                  <span className="inbox-line">{item.kind} from {sender(item)} · {shortDate(item.submitted_at)}</span>
+                  <span className="inbox-line">
+                    <span className="inbox-sender">{item.kind} from {sender(item)}</span>
+                    <span className="inbox-when">{` · ${shortDate(item.submitted_at)}`}</span>
+                  </span>
                 </span>
                 <span className="row-end">
                   {item.isNew ? <span className="inbox-dot"><span className="visually-hidden">New</span></span> : item.outcome}
@@ -159,8 +162,11 @@ function SuggestionScreen({ suggestionId }) {
       if (mounted.current) navigate('/admin/inbox', { replace: true });
     } catch (err) {
       if (!mounted.current) return;
+      // A 404 means it was added or dismissed elsewhere since this screen opened.
       flushSync(() => {
-        setError(err.response?.data?.error || 'Could not dismiss it. Try again.');
+        setError(err.response?.status === 404
+          ? 'Already handled.'
+          : err.response?.data?.error || 'Could not dismiss it. Try again.');
         setDismissing(false);
       });
       confirmDismiss.current.focus();
@@ -177,9 +183,9 @@ function SuggestionScreen({ suggestionId }) {
     actions = suggestion && <p className="inbox-outcome">{OUTCOMES[suggestion.status]} {longDate(suggestion.reviewed_at)}</p>;
   } else if (asking) {
     actions = (
-      <div className="inbox-ask">
+      <div className="ask">
         <p>Dismiss this suggestion?</p>
-        <button type="button" ref={confirmDismiss} className="button inbox-dismiss" disabled={dismissing} onClick={dismiss}>
+        <button type="button" ref={confirmDismiss} className="button button-danger" disabled={dismissing} onClick={dismiss}>
           {dismissing ? 'Dismissing...' : 'Dismiss'}
         </button>
         <button type="button" className="button button-quiet" autoFocus disabled={dismissing} onClick={keep}>

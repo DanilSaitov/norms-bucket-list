@@ -150,9 +150,9 @@ function TraditionScreen({ traditionId, suggestion }) {
   if (tradition && !isNew) {
     if (retiring) {
       activeControl = (
-        <div className="tradition-ask">
+        <div className="ask">
           <p>Students stop seeing it. Their photos stay.</p>
-          <button type="button" ref={confirmRetire} className="button tradition-retire" disabled={busy} onClick={() => setActive(false, confirmRetire)}>
+          <button type="button" ref={confirmRetire} className="button button-danger" disabled={busy} onClick={() => setActive(false, confirmRetire)}>
             {saving === 'active' ? 'Retiring...' : 'Retire'}
           </button>
           <button type="button" className="button button-quiet" autoFocus disabled={busy} onClick={keep}>

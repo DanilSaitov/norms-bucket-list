@@ -2,7 +2,7 @@
 // Sets up routing for the entire application
 
 import { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { SessionContext, useSession, useSessionState } from './session';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -33,12 +33,25 @@ function Guard({ role }) {
   return <Outlet key={user.user_id} />;
 }
 
+// A new screen starts at the top; the browser's back and forward (POP) keep the position it restores.
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
+  return null;
+}
+
 function App() {
   const session = useSessionState();
 
   return (
     <SessionContext.Provider value={session}>
       <Router>
+        <ScrollToTop />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />

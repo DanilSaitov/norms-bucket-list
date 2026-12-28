@@ -105,7 +105,6 @@ model Suggestion {
   title         String
   description   String
   status        SuggestionStatus @default(pending)
-  admin_comment String?
   submitted_at  DateTime         @default(now())
   reviewed_at   DateTime?
   reviewed_by   Int?

@@ -5,17 +5,20 @@ import LogSheet from './LogSheet';
 import { CameraIcon, ChecklistIcon, InboxIcon, PersonIcon } from './icons';
 import './DashboardShell.css';
 
+// Suggest and Feedback are opened from the profile, though their addresses are not under it.
+const profileTab = { to: '/profile', under: ['/profile', '/suggest', '/feedback'], label: 'Profile', icon: <PersonIcon /> };
+
 const studentTabs = [
   { to: '/home', label: 'Traditions', icon: <ChecklistIcon /> },
-  { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
+  profileTab,
 ];
 
 const adminTabs = [
-  // A tab stays current on the screens under its address, or under `under` if it has one: the list is
-  // /admin itself, so its tab must not claim the inbox under /admin too.
-  { to: '/admin', under: '/admin/traditions', label: 'Traditions', icon: <ChecklistIcon /> },
+  // A tab stays current on its own address and on the screens at or under `under` (by default its
+  // address): the list is /admin itself, so its tab must not claim the inbox under /admin too.
+  { to: '/admin', under: ['/admin/traditions'], label: 'Traditions', icon: <ChecklistIcon /> },
   { to: '/admin/inbox', label: 'Inbox', icon: <InboxIcon /> },
-  { to: '/profile', label: 'Profile', icon: <PersonIcon /> },
+  profileTab,
 ];
 
 // Home passes onLogged to take in an entry logged from the Log sheet; any other page goes to Home, which
@@ -26,7 +29,8 @@ function DashboardShell({ children, onLogged, busy }) {
   const { pathname } = useLocation();
   const [logging, setLogging] = useState(false);
   const student = user.role !== 'admin';
-  const current = (tab) => pathname === tab.to || pathname.startsWith(`${tab.under ?? tab.to}/`);
+  const current = (tab) => pathname === tab.to
+    || (tab.under ?? [tab.to]).some((address) => pathname === address || pathname.startsWith(`${address}/`));
 
   return (
     <>

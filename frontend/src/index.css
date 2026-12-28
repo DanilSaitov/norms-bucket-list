@@ -294,6 +294,28 @@ label:has(> input[type='file']:focus-visible) {
   background: var(--color-tint);
 }
 
+.button-danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+}
+
+/* A question asked in place of the row that raised it: the question, then the red button and Keep. */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ask p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+.ask .button {
+  flex: 1 1 auto;
+}
+
 /* Flat option rows: an icon, the label, then .row-end at the right with the chevron and any detail. */
 .rows {
   margin: 0;

@@ -343,6 +343,46 @@ describe('tradition banners', () => {
     expect(served.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect((await metadata(path.join(BANNERS_DIR, path.basename(res.body.image)))).width).toBe(1600);
   });
+
+  describe('replaced', () => {
+    const bannerFile = (image) => path.join(BANNERS_DIR, path.basename(image));
+
+    async function uploadBanner() {
+      const res = await admin.post('/api/traditions/upload-image').attach('image', await picture(200, 100).png().toBuffer(), 'banner.png');
+      return res.body.image;
+    }
+
+    async function withBanner(image) {
+      const tradition = await prisma.tradition.create({ data: { title: 'Banner test', description: 'Test, ignore.', image } });
+      return tradition.tradition_id;
+    }
+
+    const replace = async (id) => admin.patch(`/api/traditions/${id}`).send({ image: await uploadBanner() });
+
+    test('an uploaded banner is deleted', async () => {
+      const old = await uploadBanner();
+      const res = await replace(await withBanner(old));
+      expect(res.status).toBe(200);
+      expect(fs.existsSync(bannerFile(old))).toBe(false);
+      expect(fs.existsSync(bannerFile(res.body.tradition.image))).toBe(true);
+    });
+
+    test('a banner another tradition still uses stays', async () => {
+      const shared = await uploadBanner();
+      await withBanner(shared);
+      expect((await replace(await withBanner(shared))).status).toBe(200);
+      expect(fs.existsSync(bannerFile(shared))).toBe(true);
+    });
+
+    test('a seeded banner stays, unchanged', async () => {
+      const seeded = '/uploads/traditions/1776912984704-grad.jpg';
+      const bytes = await picture(20, 20).jpeg().toBuffer();
+      fs.writeFileSync(bannerFile(seeded), bytes);
+
+      expect((await replace(await withBanner(seeded))).status).toBe(200);
+      expect(fs.readFileSync(bannerFile(seeded))).toEqual(bytes);
+    });
+  });
 });
 
 test.each([

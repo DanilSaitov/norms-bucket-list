@@ -55,10 +55,10 @@ test('a student cannot dismiss a suggestion', async () => {
   expect((await prisma.suggestion.findUnique({ where: { suggestion_id: suggestionId } })).status).toBe('pending');
 });
 
-test('dismissing sets denied and who reviewed it, and ignores a comment', async () => {
-  const res = await review(suggestionId, { action: 'deny', admin_comment: 'No.' });
+test('dismissing sets denied and who reviewed it', async () => {
+  const res = await review(suggestionId, { action: 'deny' });
   expect(res.status).toBe(200);
-  expect(res.body.suggestion).toMatchObject({ status: 'denied', reviewed_by: adminId, admin_comment: null });
+  expect(res.body.suggestion).toMatchObject({ status: 'denied', reviewed_by: adminId });
   expect(res.body.suggestion.reviewed_at).not.toBeNull();
 });
 

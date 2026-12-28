@@ -50,6 +50,8 @@ let requests;
 let sent;
 // The object URLs revoked so far.
 let revoked;
+// Each window.scrollTo call's arguments.
+let scrolls;
 
 const defaultRoutes = {
   'get /auth/me': () => (signedIn ? [200, { user: signedIn }] : [401, { error: 'Not authenticated' }]),
@@ -78,6 +80,8 @@ HTMLDialogElement.prototype.close = function close() {
 // Nor object URLs.
 URL.createObjectURL = (file) => `blob:${file.name}`;
 URL.revokeObjectURL = (url) => revoked.push(url);
+// Nor scrolling.
+window.scrollTo = (x, y) => scrolls.push([x, y]);
 
 beforeEach(() => {
   signedIn = null;
@@ -85,6 +89,7 @@ beforeEach(() => {
   requests = [];
   sent = [];
   revoked = [];
+  scrolls = [];
 
   api.defaults.adapter = async (config) => {
     const key = `${config.method} ${config.url}`;
@@ -171,6 +176,9 @@ test.each([
   ['/admin/inbox/feedback/1', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Inbox'],
   ['/profile/details', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Profile'],
   ['/profile/photos', student, ['Traditions', 'Profile'], ['Log'], 'Profile'],
+  ['/suggest', student, ['Traditions', 'Profile'], ['Log'], 'Profile'],
+  ['/feedback', student, ['Traditions', 'Profile'], ['Log'], 'Profile'],
+  ['/suggest', admin, ['Traditions', 'Inbox', 'Profile'], [], 'Profile'],
 ])('%s shows the tabs for its role with the current one marked', async (path, user, tabs, buttons, current) => {
   signedIn = user;
   renderAt(path);
@@ -181,6 +189,20 @@ test.each([
   expect(within(nav).queryAllByRole('button').map((button) => button.textContent)).toEqual(buttons);
   const marked = links.filter((link) => link.getAttribute('aria-current') === 'page');
   expect(marked.map((link) => link.textContent)).toEqual([current]);
+});
+
+test('a new screen starts at the top; the browser\'s back button leaves the scroll to the browser', async () => {
+  signedIn = student;
+  renderAt('/profile');
+
+  await userEvent.click(await screen.findByRole('link', { name: /Edit details/ }));
+  await screen.findByRole('heading', { name: 'Edit details' });
+  expect(scrolls).toEqual([[0, 0]]);
+
+  await act(async () => window.history.back());
+  await expectPath('/profile');
+  await screen.findByRole('link', { name: /Edit details/ });
+  expect(scrolls).toEqual([[0, 0]]);
 });
 
 test('on Home a logged tradition says Done and an unlogged one does not', async () => {
@@ -216,10 +238,10 @@ test('Home says nothing about an empty list before the traditions answer', async
   renderAt('/home');
 
   await screen.findByRole('heading', { name: 'Traditions' });
-  await waitFor(() => expect(answer).toBeTruthy());
+  await waitFor(() => expect(answer).toBeTypeOf('function'));
   expect(screen.queryByText('No traditions available yet.')).toBeNull();
   await act(async () => answer());
-  expect(screen.getByText('No traditions available yet.')).toBeTruthy();
+  expect(await screen.findByText('No traditions available yet.')).toBeTruthy();
 });
 
 test('Home says the traditions could not load when the request fails', async () => {
@@ -1880,6 +1902,17 @@ test('a failed dismiss shows why, keeps the question and gives focus back to Dis
   expect((await screen.findByRole('alert')).textContent).toBe('Server error');
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dismiss' }));
   expect(screen.getByText('Dismiss this suggestion?')).toBeTruthy();
+  expect(window.location.pathname).toBe('/admin/inbox/suggestions/3');
+});
+
+test('dismissing a suggestion handled meanwhile says Already handled. and stays', async () => {
+  await openRock();
+  routes['patch /traditions/suggestions/3/review'] = () => [404, { error: 'Not found' }];
+
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Already handled.');
   expect(window.location.pathname).toBe('/admin/inbox/suggestions/3');
 });
 

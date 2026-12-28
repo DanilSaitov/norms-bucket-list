@@ -64,4 +64,13 @@ async function deletePhoto(name) {
   ]);
 }
 
-module.exports = { savePhoto, deletePhoto, photoPath, PHOTOS_DIR, BANNERS_DIR };
+// The seeded banners have other names; they are the owner's files and are never deleted.
+const SAVED_BANNER = /^\/uploads\/traditions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
+
+async function deleteBanner(image) {
+  if (SAVED_BANNER.test(image)) {
+    await fs.promises.rm(path.join(BANNERS_DIR, path.basename(image)), { force: true });
+  }
+}
+
+module.exports = { savePhoto, deletePhoto, deleteBanner, photoPath, PHOTOS_DIR, BANNERS_DIR };

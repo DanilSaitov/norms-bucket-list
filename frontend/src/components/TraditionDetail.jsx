@@ -70,9 +70,9 @@ export function EntryActions({ entry, onChange, onRemove, onBusy }) {
     );
   } else if (removing) {
     actions = (
-      <div className="detail-actions">
-        <p className="detail-ask">Remove this entry? The photo is deleted.</p>
-        <button type="button" className="button detail-remove" disabled={busy} onClick={remove}>
+      <div className="ask">
+        <p>Remove this entry? The photo is deleted.</p>
+        <button type="button" className="button button-danger" disabled={busy} onClick={remove}>
           {saving ? 'Removing...' : 'Remove'}
         </button>
         <button type="button" className="button button-quiet" autoFocus disabled={busy} onClick={keep}>
