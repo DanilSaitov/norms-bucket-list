@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const request = require('supertest');
@@ -8,6 +9,8 @@ const { photoPath, PHOTOS_DIR, BANNERS_DIR } = require('../src/photos');
 const { resetDb, loginAs } = require('./helpers');
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const MB = 1024 * 1024;
+const overLimit = Buffer.alloc(20 * MB + 1);
 
 let student;
 let other;
@@ -142,10 +145,22 @@ describe('uploads', () => {
     expect(Math.max(thumb.width, thumb.height)).toBe(400);
   });
 
-  test('a file over 10 MB is refused with 400', async () => {
-    const res = await logEntry(student, Buffer.alloc(10 * 1024 * 1024 + 1));
+  test('a file over 20 MB is refused with 400 and the limit', async () => {
+    const res = await logEntry(student, overLimit);
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe('File too large');
+    expect(res.body.error).toBe('That photo is too large. The limit is 20 MB.');
+  });
+
+  test('a photo between 10 and 20 MB is accepted', async () => {
+    // Noise does not compress, so an uncompressed 2000 x 2000 PNG is about 12 MB.
+    const noise = await sharp(crypto.randomBytes(2000 * 2000 * 3), { raw: { width: 2000, height: 2000, channels: 3 } })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    expect(noise.length).toBeGreaterThan(10 * MB);
+    expect(noise.length).toBeLessThan(20 * MB);
+
+    const res = await logEntry(student, noise, { filename: 'noise.png', contentType: 'image/png' });
+    expect(res.status).toBe(201);
   });
 
   test('an SVG is refused', async () => {
@@ -280,13 +295,31 @@ describe('avatar', () => {
     expect((await request(app).delete('/api/auth/me/avatar')).status).toBe(401);
   });
 
-  test('PUT has the upload attempt limit', async () => {
-    const agent = await signUp('limited');
-    for (let i = 0; i < 30; i++) {
-      expect((await agent.put('/api/auth/me/avatar')).status).toBe(400);
-    }
-    expect((await agent.put('/api/auth/me/avatar')).status).toBe(429);
-  });
+});
+
+test('the photo budget counts only requests that carry a photo, refused ones too, and never blocks a note edit', async () => {
+  const agent = await signUp('limited');
+  const entryId = (await logEntry(agent, await picture(40, 30).jpeg().toBuffer())).body.entry.entry_id;
+  const editNote = (note) => agent.patch(`/api/entries/${entryId}`).field('note', note);
+
+  for (let i = 0; i < 30; i++) {
+    expect((await editNote(`Note ${i}`)).status).toBe(200);
+  }
+  expect((await agent.put('/api/auth/me/avatar')).status).toBe(400);
+  expect((await agent.put('/api/auth/me/avatar').attach('photo', overLimit, 'me.jpg')).status).toBe(400);
+
+  // The logged photo was the 1st; a replacement and 28 unreadable files make 30.
+  const replaced = await agent.patch(`/api/entries/${entryId}`).attach('photo', await picture(40, 30).png().toBuffer(), 'again.png');
+  expect(replaced.status).toBe(200);
+  for (let i = 0; i < 28; i++) {
+    expect((await agent.put('/api/auth/me/avatar').attach('photo', Buffer.from('GIF89a not really'), 'me.gif')).status).toBe(400);
+  }
+
+  const blocked = await agent.put('/api/auth/me/avatar').attach('photo', await picture(40, 30).png().toBuffer(), 'me.png');
+  expect(blocked.status).toBe(429);
+  expect(blocked.body.error).toBe('Too many photos this hour. Try again later.');
+
+  expect((await editNote('Still here')).status).toBe(200);
 });
 
 describe('racing replacements', () => {

@@ -2,7 +2,7 @@
 
 const bcrypt = require('bcrypt');
 const prisma = require('../config/database');
-const { signToken } = require('../middleware/auth');
+const { signToken, readToken } = require('../middleware/auth');
 const { savePhoto, deletePhoto } = require('../photos');
 
 const AVATAR_SIZE = 512;
@@ -109,7 +109,18 @@ async function login(req, res) {
   });
 }
 
-function logout(req, res) {
+// Ends the session everywhere: a copy of the token taken before would otherwise work until it expires.
+// Only a token that is still current moves the version on, so a stale one or a second logout at the
+// same moment changes nothing. 200 whatever the cookie holds: the interface takes a failed logout as
+// still signed in.
+async function logout(req, res) {
+  const session = readToken(req.cookies.auth_token);
+  if (session) {
+    await prisma.user.updateMany({
+      where: { user_id: session.userId, session_version: session.ver },
+      data: { session_version: { increment: 1 } },
+    });
+  }
   res.clearCookie('auth_token', authCookie());
   res.json({ message: 'Logged out successfully' });
 }

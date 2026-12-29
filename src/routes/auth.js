@@ -67,7 +67,7 @@ router.post('/login', validate(loginSchema), loginLimiter, authController.login)
 router.post('/logout', authController.logout);
 router.get('/me', authenticate, authController.getCurrentUser);
 router.patch('/me', authenticate, validate(profileSchema), authController.updateProfile);
-router.put('/me/avatar', authenticate, uploadLimiter, upload('photo'), authController.setAvatar);
+router.put('/me/avatar', authenticate, upload('photo'), uploadLimiter, authController.setAvatar);
 router.delete('/me/avatar', authenticate, authController.removeAvatar);
 router.patch('/password', authenticate, validate(passwordSchema), passwordLimiter, authController.changePassword);
 

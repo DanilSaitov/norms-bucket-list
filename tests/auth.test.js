@@ -97,7 +97,60 @@ describe('session', () => {
     const me = await agent.get('/api/auth/me');
     expect(me.status).toBe(401);
   });
+
+  test('logout ends the token on the server and every other session of the account', async () => {
+    const agent = request.agent(app);
+    const login = await agent.post('/api/auth/login').send({ email: newUser.email, password: newUser.password }).expect(200);
+    const saved = authCookie(login).split(';')[0];
+    const elsewhere = request.agent(app);
+    await elsewhere.post('/api/auth/login').send({ email: newUser.email, password: newUser.password }).expect(200);
+
+    expect((await agent.post('/api/auth/logout')).status).toBe(200);
+
+    expect((await request(app).get('/api/auth/me').set('Cookie', saved)).status).toBe(401);
+    expect((await elsewhere.get('/api/auth/me')).status).toBe(401);
+
+    await agent.post('/api/auth/login').send({ email: newUser.email, password: newUser.password }).expect(200);
+    expect((await agent.get('/api/auth/me')).status).toBe(200);
+  });
+
+  test('two logouts at once with one token move the session on once', async () => {
+    const before = await sessionVersion();
+    const login = await request(app).post('/api/auth/login').send({ email: newUser.email, password: newUser.password });
+    const cookie = authCookie(login).split(';')[0];
+
+    const logouts = await Promise.all([1, 2].map(() => request(app).post('/api/auth/logout').set('Cookie', cookie)));
+    expect(logouts.map((res) => res.status)).toEqual([200, 200]);
+    expect(await sessionVersion()).toBe(before + 1);
+  });
+
+  test.each([
+    ['no cookie', async () => undefined],
+    ['a garbage token', async () => 'auth_token=garbage'],
+    ['an ended token', async () => {
+      const login = await request(app).post('/api/auth/login').send({ email: newUser.email, password: newUser.password });
+      const cookie = authCookie(login).split(';')[0];
+      const before = await sessionVersion();
+      await request(app).post('/api/auth/logout').set('Cookie', cookie).expect(200);
+      expect(await sessionVersion()).toBe(before + 1);
+      return cookie;
+    }],
+  ])('logout with %s answers 200, clears the cookie and changes nothing', async (_, cookieFor) => {
+    const cookie = await cookieFor();
+    const before = await sessionVersion();
+
+    const logout = request(app).post('/api/auth/logout');
+    const res = await (cookie ? logout.set('Cookie', cookie) : logout);
+    expect(res.status).toBe(200);
+    expect(authCookie(res)).toMatch(/^auth_token=;/);
+    expect(await sessionVersion()).toBe(before);
+  });
 });
+
+async function sessionVersion() {
+  const user = await prisma.user.findUnique({ where: { email: newUser.email }, select: { session_version: true } });
+  return user.session_version;
+}
 
 describe('the auth cookie', () => {
   // Everything but the value and the lifetime, which differ between setting and clearing.

@@ -107,9 +107,12 @@ describe('a request that changes something', () => {
     expect(entry.body).toEqual({ error: 'Origin not allowed' });
     expect(await prisma.entry.count()).toBe(0);
 
+    const sessionVersion = async () => (await prisma.user.findUnique({ where: { username: 'student' } })).session_version;
+    const before = await sessionVersion();
     const logout = await student.post('/api/auth/logout').set('Host', 'bucket.example').set('Origin', origin);
     expect(logout.status).toBe(403);
     expect(logout.headers['set-cookie']).toBeUndefined();
+    expect(await sessionVersion()).toBe(before);
   });
 
   test.each([

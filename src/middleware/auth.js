@@ -11,9 +11,22 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 
 const INVALID_TOKEN = 'Invalid or expired token. Please login again.';
 
-// ver is the account's session_version at sign-in; a password change bumps it and ends every older token.
+// ver is the account's session_version at sign-in; a password change or a logout bumps it and ends every older token.
 function signToken(userId, sessionVersion) {
   return jwt.sign({ userId, ver: sessionVersion }, JWT_SECRET, { expiresIn: '7d' });
+}
+
+// { userId, ver } from a token this app signed that has not expired, otherwise null. Whether the
+// session is still current is for the caller to check against the account.
+function readToken(token) {
+  let payload;
+  try {
+    payload = jwt.verify(token, JWT_SECRET);
+  } catch {
+    return null;
+  }
+  const { userId, ver } = payload;
+  return Number.isInteger(userId) && Number.isInteger(ver) ? { userId, ver } : null;
 }
 
 /**
@@ -32,23 +45,17 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Not authenticated. Please login.' });
   }
 
-  let payload;
-  try {
-    payload = jwt.verify(token, JWT_SECRET);
-  } catch {
+  const session = readToken(token);
+  if (!session) {
     return res.status(401).json({ error: INVALID_TOKEN });
   }
 
-  const userId = payload.userId;
-  if (!Number.isInteger(userId)) {
-    return res.status(401).json({ error: INVALID_TOKEN });
-  }
-
+  const { userId, ver } = session;
   const user = await prisma.user.findUnique({
     where: { user_id: userId },
     select: { role: true, session_version: true },
   });
-  if (!user || payload.ver !== user.session_version) {
+  if (!user || ver !== user.session_version) {
     return res.status(401).json({ error: INVALID_TOKEN });
   }
 
@@ -80,4 +87,5 @@ module.exports = {
   authenticate,
   requireRole,
   signToken,
+  readToken,
 };

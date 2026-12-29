@@ -42,6 +42,6 @@ router.get('/all', authenticate, requireRole('admin'), traditionsController.list
 router.get('/tags', traditionsController.getTraditionTags);
 router.post('/', authenticate, requireRole('admin'), validate(createSchema), traditionsController.createTradition);
 router.patch('/:traditionId', authenticate, requireRole('admin'), idParam('traditionId'), validate(updateSchema), traditionsController.updateTradition);
-router.post('/upload-image', authenticate, requireRole('admin'), uploadLimiter, upload('image'), traditionsController.uploadTraditionImage);
+router.post('/upload-image', authenticate, requireRole('admin'), upload('image'), uploadLimiter, traditionsController.uploadTraditionImage);
 
 module.exports = router;

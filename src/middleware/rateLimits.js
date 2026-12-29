@@ -33,11 +33,15 @@ const passwordLimiter = rateLimit({
   message,
 });
 
+// Counts every request that carries a photo, refused ones too, so it goes after upload(): a note edit
+// carries no file and is not counted. This budget limits decoding; what multer buffers is bounded per
+// request by its size cap, not by this limit.
 const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: UPLOADS_PER_HOUR_PER_USER,
+  skip: (req) => !req.file,
   keyGenerator: (req) => String(req.userId),
-  message,
+  message: { error: 'Too many photos this hour. Try again later.' },
 });
 
 module.exports = { loginLimiter, signupLimiter, passwordLimiter, uploadLimiter };

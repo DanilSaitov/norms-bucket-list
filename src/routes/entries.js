@@ -27,8 +27,8 @@ const updateSchema = z.object({ note });
 router.use(authenticate);
 
 router.get('/', entriesController.listEntries);
-router.post('/', uploadLimiter, upload('photo'), validate(createSchema), entriesController.createEntry);
-router.patch('/:entryId', idParam('entryId'), uploadLimiter, upload('photo'), validate(updateSchema), entriesController.updateEntry);
+router.post('/', upload('photo'), validate(createSchema), uploadLimiter, entriesController.createEntry);
+router.patch('/:entryId', idParam('entryId'), upload('photo'), validate(updateSchema), uploadLimiter, entriesController.updateEntry);
 router.delete('/:entryId', idParam('entryId'), entriesController.deleteEntry);
 
 module.exports = router;
