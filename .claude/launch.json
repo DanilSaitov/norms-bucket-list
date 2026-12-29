@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 5173
+    },
+    {
+      "name": "production",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set PORT=3100&& set NODE_ENV=production&& node src/server.js"],
+      "port": 3100
     }
   ]
 }

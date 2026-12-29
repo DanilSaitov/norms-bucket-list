@@ -168,7 +168,7 @@ describe('GET /api/photos/:name', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('image/webp');
     expect(res.headers['cache-control']).toBe('private, no-cache');
-    expect(res.headers['cross-origin-resource-policy']).toBe('same-site');
+    expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
   });
 
   test('a revalidation is 304 for the owner only: 404 for another student, 401 signed out', async () => {
@@ -339,7 +339,7 @@ describe('tradition banners', () => {
     expect(res.status).toBe(400);
   });
 
-  test('a PNG becomes one public WebP under /uploads/traditions/, loadable cross-origin', async () => {
+  test('a PNG becomes one public WebP under /uploads/traditions/, for this origin only', async () => {
     const before = fs.readdirSync(BANNERS_DIR).length;
     const res = await admin.post('/api/traditions/upload-image').attach('image', await picture(2400, 1200).png().toBuffer(), 'banner.png');
     expect(res.status).toBe(201);
@@ -349,7 +349,7 @@ describe('tradition banners', () => {
     const served = await request(app).get(res.body.image);
     expect(served.status).toBe(200);
     expect(served.headers['content-type']).toBe('image/webp');
-    expect(served.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    expect(served.headers['cross-origin-resource-policy']).toBe('same-origin');
     expect((await metadata(path.join(BANNERS_DIR, path.basename(res.body.image)))).width).toBe(1600);
   });
 

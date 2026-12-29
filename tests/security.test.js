@@ -165,6 +165,56 @@ test('the 11th wrong current password for one user is refused, and then a right 
   expect((await guess(await signedUpAgent('bystander'))).status).toBe(401);
 });
 
+describe('behind a proxy', () => {
+  // Whatever a developer's .env says, each test sets TRUST_PROXY itself; dotenv does not override it.
+  const saved = process.env.TRUST_PROXY;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = saved;
+  });
+
+  // Ten wrong logins with one X-Forwarded-For, then the status of an eleventh with another,
+  // on a fresh app: its limits start empty and it reads TRUST_PROXY anew.
+  async function afterTen(trustProxy, first, then) {
+    process.env.TRUST_PROXY = trustProxy;
+    let proxiedApp;
+    let proxiedPrisma;
+    jest.isolateModules(() => {
+      proxiedApp = require('../src/app');
+      proxiedPrisma = require('../src/config/database');
+    });
+    const login = (forwarded) => request(proxiedApp).post('/api/auth/login')
+      .set('X-Forwarded-For', forwarded)
+      .send({ email: 'proxied@charlotte.edu', password: 'wrongpass' });
+
+    for (let i = 0; i < 10; i++) {
+      expect((await login(first)).status).toBe(401);
+    }
+    const status = (await login(then)).status;
+    await proxiedPrisma.$disconnect();
+    return status;
+  }
+
+  test('with one trusted proxy, each forwarded address has its own limit', async () => {
+    expect(await afterTen('1', '203.0.113.1', '203.0.113.2')).toBe(401);
+  });
+
+  test('with one trusted proxy, an address the client put in front of the proxy\'s gets no limit of its own', async () => {
+    expect(await afterTen('1', '9.9.9.9, 203.0.113.1', '8.8.8.8, 203.0.113.1')).toBe(429);
+  });
+
+  test('with none, the forwarded address is ignored', async () => {
+    expect(await afterTen('', '203.0.113.1', '203.0.113.2')).toBe(429);
+  });
+
+  test('the app refuses to start when TRUST_PROXY is not a number of proxies', () => {
+    process.env.TRUST_PROXY = 'true';
+    jest.isolateModules(() => {
+      expect(() => require('../src/app')).toThrow('TRUST_PROXY must be the number of proxies');
+    });
+  });
+});
+
 describe('suggestions', () => {
   let agent;
 

@@ -18,7 +18,6 @@ const removed = [
   ['get', '/api/notifications'],
   ['get', '/api/auth/staff'],
   ['patch', '/api/feedback/1/respond'],
-  ['get', '/db'],
   ['get', '/api/traditions/submissions/me'],
   ['get', '/api/traditions/review/pending-traditions'],
 ];

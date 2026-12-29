@@ -98,3 +98,24 @@ describe('session', () => {
     expect(me.status).toBe(401);
   });
 });
+
+describe('the auth cookie', () => {
+  // Everything but the value and the lifetime, which differ between setting and clearing.
+  const attributes = (res) => authCookie(res).split('; ').slice(1).filter((a) => !/^(Max-Age|Expires)=/.test(a)).sort();
+
+  afterEach(() => {
+    process.env.NODE_ENV = 'test';
+  });
+
+  test.each([
+    ['test', ['HttpOnly', 'Path=/', 'SameSite=Lax']],
+    ['production', ['HttpOnly', 'Path=/', 'SameSite=Lax', 'Secure']],
+  ])('with NODE_ENV=%s is set and cleared as %j', async (env, expected) => {
+    process.env.NODE_ENV = env;
+    const login = await request(app).post('/api/auth/login').send({ email: newUser.email, password: newUser.password });
+    expect(attributes(login)).toEqual(expected);
+
+    const logout = await request(app).post('/api/auth/logout');
+    expect(attributes(logout)).toEqual(expected);
+  });
+});

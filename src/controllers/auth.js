@@ -18,17 +18,15 @@ const userFields = {
   avatar: true,
 };
 
-function getAuthCookieOptions() {
-  const isProduction = process.env.NODE_ENV === 'production';
-
-  // In local development (http://localhost), SameSite=None without Secure is rejected by modern browsers.
-  // Use Lax for dev and None+Secure for production cross-site deployments.
+// The set and the clear share these, or the browser keeps the cookie. Lax: a form posted from
+// another site does not carry the session.
+function authCookie() {
   return {
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    sameSite: isProduction ? 'none' : 'lax',
-    secure: isProduction,
-    path: '/'
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
   };
 }
 
@@ -62,7 +60,7 @@ async function signup(req, res) {
     }
   });
 
-  res.cookie('auth_token', signToken(newUser.user_id, newUser.session_version), getAuthCookieOptions());
+  res.cookie('auth_token', signToken(newUser.user_id, newUser.session_version), authCookie());
 
   res.status(201).json({
     message: 'Account created successfully',
@@ -95,7 +93,7 @@ async function login(req, res) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
-  res.cookie('auth_token', signToken(user.user_id, user.session_version), getAuthCookieOptions());
+  res.cookie('auth_token', signToken(user.user_id, user.session_version), authCookie());
 
   res.json({
     message: 'Login successful',
@@ -112,11 +110,7 @@ async function login(req, res) {
 }
 
 function logout(req, res) {
-  res.clearCookie('auth_token', {
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/'
-  });
+  res.clearCookie('auth_token', authCookie());
   res.json({ message: 'Logged out successfully' });
 }
 
@@ -220,7 +214,7 @@ async function changePassword(req, res) {
     throw err;
   }
 
-  res.cookie('auth_token', signToken(req.userId, user.session_version), getAuthCookieOptions());
+  res.cookie('auth_token', signToken(req.userId, user.session_version), authCookie());
   res.json({ message: 'Password updated successfully' });
 }
 

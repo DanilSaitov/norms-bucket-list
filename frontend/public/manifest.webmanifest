@@ -1,0 +1,11 @@
+{
+  "name": "Norm's Bucket List",
+  "short_name": "Bucket List",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#005035",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}
